@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web Browser</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a73e8">
+<style>
+  :root{--strip:#dee1e6;--tool:#fff;--omni:#f1f3f4;--text:#202124;--muted:#5f6368;--hover:rgba(60,64,67,.1);--blue:#1a73e8;--line:#dadce0;--panel:#fff}
+  [data-theme=dark]{--strip:#202124;--tool:#35363a;--omni:#202124;--text:#e8eaed;--muted:#9aa0a6;--hover:rgba(232,234,237,.14);--line:#4a4c50;--panel:#292a2d}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--tool);color:var(--text);font:13px system-ui,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;color:var(--muted);background:none;border:0;cursor:pointer;border-radius:50%;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  button:hover{background:var(--hover)}
+  input,select{font:inherit;color:var(--text);background:var(--omni);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+  #app{display:flex;height:100%}
+  #col{flex:1;min-width:0;display:flex;flex-direction:column}
+
+  #vtabs{position:relative;display:none;flex-direction:column;width:var(--vw,240px);flex:none;background:var(--strip);padding:8px;gap:2px;overflow:hidden}
+  .vert #vtabs{display:flex}
+  #vgrip{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:3}
+  #vgrip:hover,#vgrip.drag{background:var(--blue);opacity:.5}
+  #vnew{width:100%;height:36px;border-radius:8px;justify-content:flex-start;gap:10px;padding:0 10px;color:var(--text);margin-bottom:4px}
+  #vnew b{font-size:18px;width:16px;text-align:center;font-weight:400}
+  .vcol #vtabs{width:56px}
+  .vcol #vhead{flex-direction:column}
+  .vcol #vnew span,.vcol .tab .tt,.vcol .tab .x,.vcol .tab .spk,.vcol .tab .rec,.vcol .chip{display:none}
+  .vcol #vnew{justify-content:center;padding:0}
+  .vcol .tab{justify-content:center;padding:0;gap:0}
+  .vert #strip{display:none}
+  #vhead{display:flex;gap:4px;margin-bottom:6px}
+  #vlist{display:flex;flex-direction:column;gap:2px;overflow:auto}
+
+  #strip{display:flex;align-items:flex-end;gap:2px;padding:8px 8px 0;background:var(--strip);min-height:42px}
+  #strip>button{margin-bottom:5px;width:28px;height:28px}
+  #tabs{display:flex;align-items:flex-end;min-width:0;overflow:hidden;gap:1px}
+  .tab{position:relative;display:flex;align-items:center;gap:8px;height:34px;flex:0 1 220px;width:220px;min-width:34px;padding:0 4px 0 12px;border-radius:10px 10px 0 0;color:var(--text);user-select:none;cursor:default}
+  .tab:hover{background:var(--hover)}
+  .tab.active{background:var(--tool)}
+  .tab[style*="--gc"]{box-shadow:inset 0 3px 0 var(--gc)}
+  .vert .tab{width:100%;flex:none;height:36px;border-radius:8px}
+  .tab .ic{flex:none;width:16px;text-align:center;font-size:13px}
+  .tab .tt{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .tab .x{width:20px;height:20px;font-size:15px}
+  .spin{width:14px!important;height:14px!important;border:2px solid #cfd2d7;border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .chip{flex:none;align-self:center;margin:0 3px;padding:0 8px;min-width:18px;height:20px;border-radius:6px;background:var(--gc);color:#fff;font-weight:600;cursor:pointer;user-select:none;display:flex;align-items:center}
+  .vert .chip{align-self:flex-start;margin:6px 0 2px}
+
+  #toolbar{display:flex;align-items:center;gap:4px;padding:6px 8px;background:var(--tool);border-bottom:1px solid var(--line)}
+  #omnibox{flex:1;display:flex;align-items:center;background:var(--omni);border-radius:18px;height:34px;padding:0 4px 0 16px;border:2px solid transparent;min-width:0}
+  #omnibox:focus-within{background:var(--tool);border-color:var(--blue)}
+  #omni{flex:1;border:0;background:none;outline:0;padding:0;font-size:14px;min-width:0}
+  #star{font-size:17px}
+  #star.on{color:#f9ab00}
+  #devbtn,#framebtn{width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+  #framebtn.on{background:var(--blue);color:#fff}
+  #marks{display:flex;gap:2px;padding:3px 8px;border-bottom:1px solid var(--line);overflow:hidden;min-height:33px;align-items:center}
+  .mk{width:auto;max-width:160px;height:26px;padding:0 10px;border-radius:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:26px}
+  .dim{color:var(--muted);padding:4px 8px}
+
+  #content{position:relative;flex:1;min-height:0;background:#fff}
+  #content>iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  #page{position:absolute;inset:0;overflow:auto;background:var(--tool)}
+
+  #ctx,#tsearch{position:fixed;z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:6px 0;min-width:200px;max-width:340px}
+  .mi{padding:7px 18px;cursor:default;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mi:hover{background:var(--hover)}
+  .sep{height:1px;background:var(--line);margin:5px 0}
+  #tsearch{width:340px;padding:8px}
+  #tsearch input{width:100%;margin-bottom:6px}
+  .sh{color:var(--muted);font-size:11px;padding:6px 10px 2px;text-transform:uppercase}
+
+  #dev{display:flex;flex-direction:column;height:300px;background:var(--panel);border-top:1px solid var(--line);flex:none}
+  #devgrip{height:5px;cursor:ns-resize;background:var(--line);flex:none}
+  #devbar{display:flex;gap:2px;padding:0 6px;border-bottom:1px solid var(--line);flex:none;align-items:center}
+  #devbar .t{width:auto;height:30px;border-radius:0;padding:0 12px;color:var(--text)}
+  #devbar .t.on{border-bottom:2px solid var(--blue);color:var(--blue)}
+  #devbar .sp{flex:1}
+  #devbody{flex:1;overflow:auto;font:12px ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;min-height:0}
+  #devbody pre{margin:0;padding:8px;white-space:pre-wrap;word-break:break-all}
+  #clist{flex:1;overflow:auto}
+  .log{padding:3px 8px;border-bottom:1px solid var(--line);white-space:pre-wrap;word-break:break-all}
+  .log.error{background:rgba(217,48,37,.12);color:#d93025}
+  .log.warn{background:rgba(249,171,0,.14)}
+  .log.input{color:var(--muted)}
+  .log.result{color:var(--blue)}
+  #cin{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;font:12px ui-monospace,Menlo,Consolas,monospace;padding:8px;flex:none}
+  table{border-collapse:collapse;width:100%}
+  td,th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .btn{width:auto;height:28px;border-radius:6px;padding:0 12px;background:var(--blue);color:#fff}
+  .btn:hover{background:var(--blue);opacity:.9}
+
+  .sbar{display:flex;gap:16px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--tool);z-index:2}
+  .sbar b{font-size:20px;font-weight:400}
+  .sbar input{flex:1;max-width:560px;border-radius:20px;padding:8px 16px}
+  .sw{display:flex;max-width:1000px;margin:0 auto}
+  .sw nav{width:220px;padding:16px 0;flex:none;position:sticky;top:64px;align-self:flex-start}
+  .sw nav a{display:block;padding:10px 24px;color:var(--text);text-decoration:none;border-radius:0 24px 24px 0;cursor:pointer}
+  .sw nav a:hover{background:var(--hover)}
+  .sw main{flex:1;padding:8px 24px 60px;min-width:0}
+  .sw h2{font-size:15px;font-weight:500;margin:24px 0 10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--text)}
+  .row:last-child{border:0}
+  .row small{display:block;color:var(--muted);margin-top:2px}
+  .row input.tx{width:280px}
+  .card p{margin:0;padding:12px 18px;color:var(--muted);line-height:1.5}
+  .card p b{color:var(--text)}
+  .ntp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;height:100%;padding:20px}
+  .ntp h1{font-size:44px;font-weight:400;margin:0}
+  .ntp input{width:min(560px,86vw);height:46px;border-radius:23px;padding:0 22px;font-size:16px}
+  .tiles{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:640px}
+  .tile{width:100px;height:auto;padding:12px 6px;border-radius:12px;flex-direction:column;color:var(--text)}
+  .spk{width:20px;height:20px;border-radius:50%;padding:0;flex:none;color:var(--text)}
+  .spk svg{width:14px;height:14px;fill:currentColor}
+  .rec{flex:none;width:9px;height:9px;border-radius:50%;background:#d93025;margin:0 6px;box-shadow:0 0 0 2px var(--strip),0 0 0 4px #d93025}
+  .tab.active .rec{box-shadow:0 0 0 2px var(--tool),0 0 0 4px #d93025}
+  .fi{width:16px;height:16px;border-radius:3px;flex:none;object-fit:contain;display:inline-block;text-align:center}
+  .mk .fi{vertical-align:-3px;margin-right:6px}
+  .tile i .fi{width:28px;height:28px}
+  .kbtn{width:auto;border-radius:6px;padding:0 12px;height:28px;background:var(--omni);color:var(--text);border:1px solid var(--line);min-width:110px}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 18px;border-radius:8px;z-index:2000}
+  .tile i{width:44px;height:44px;border-radius:50%;background:var(--omni);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="vtabs">
+    <div id="vhead">
+      <button id="vsearch" title="Search tabs">&#8964;</button>
+      <button id="vcollapse" title="Collapse sidebar">&laquo;</button>
+      <button id="voff" title="Switch to horizontal tabs">&#8676;</button>
+    </div>
+    <button id="vnew" title="New tab (Ctrl+T)"><b>+</b><span>New tab</span></button>
+    <div id="vlist"></div>
+    <div id="vgrip" title="Drag to resize"></div>
+  </aside>
+  <div id="col">
+    <div id="strip">
+      <button id="tsbtn" title="Search tabs (Ctrl+Shift+A)">&#8964;</button>
+      <div id="tabs"></div>
+      <button id="newtab" title="New tab">+</button>
+    </div>
+    <div id="toolbar">
+      <button id="back" title="Back">&#8592;</button>
+      <button id="fwd" title="Forward">&#8594;</button>
+      <button id="reload" title="Reload">&#8635;</button>
+      <div id="omnibox">
+        <input id="omni" placeholder="Search or type a URL" autocomplete="off" spellcheck="false">
+        <button id="star" title="Bookmark this tab (Ctrl+D)">&#9734;</button>
+      </div>
+      <button id="framebtn" title="Load this tab directly in an iframe (no proxy)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="9" width="10" height="7" rx="1"/></svg>
+      </button>
+      <button id="devbtn" title="Developer tools (F12)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg>
+      </button>
+      <button id="menubtn" title="Customize and control">&#8942;</button>
+    </div>
+    <div id="marks"></div>
+    <div id="content"><div id="page" hidden></div></div>
+    <div id="dev" hidden>
+      <div id="devgrip"></div>
+      <div id="devbar">
+        <button class="t" data-p="elements">Elements</button>
+        <button class="t" data-p="console">Console</button>
+        <button class="t" data-p="network">Network</button>
+        <button class="t" data-p="application">Application</button>
+        <button class="t" data-p="sources">Sources</button>
+        <span class="sp"></span>
+        <button id="devclose" title="Close">&#10005;</button>
+      </div>
+      <div id="devbody"></div>
+    </div>
+  </div>
+</div>
+<div id="ctx" hidden></div>
+<div id="toast" hidden></div>
+<div id="tsearch" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const jget = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+  const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  // ---------------- settings / data ----------------
+  const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, home: "" };
+  let S = Object.assign({}, DEF, jget("wb_settings", {}));
+  let marks = jget("wb_marks", []);
+  const save = () => jset("wb_settings", S);
+  const saveMarks = () => jset("wb_marks", marks);
+  const ENGINES = {
+    ddg: ["DuckDuckGo", "https://html.duckduckgo.com/html/?q=%s"],
+    bing: ["Bing", "https://www.bing.com/search?q=%s"],
+    brave: ["Brave Search", "https://search.brave.com/search?q=%s"],
+  };
+  const COLORS = { grey: "#5f6368", blue: "#1a73e8", red: "#d93025", yellow: "#f9ab00", green: "#188038", pink: "#d01884", purple: "#9334e6", cyan: "#007b83", orange: "#fa903e" };
+  const COLORNAMES = Object.keys(COLORS);
+
+  // Addresses injected at build time from the GitHub secrets "url" and "url2" (see .github/build.py)
+  const BUILD = { url: "__URL__", url2: "__URL2__", h1: "__URL_SHA__", h2: "__URL2_SHA__" };
+  const built = (v, d) => (v && !/^__/.test(v) ? v : d);
+  const FALLBACK = "https://proxy.354271744.workers.dev/";
+  const PP = built(BUILD.url2, FALLBACK);
+  const PQ = built(BUILD.url, FALLBACK + "?url=");
+  const withHttps = (x) => (/^https?:\/\//i.test(x) ? x : "https://" + x);
+  const sha256 = async (x) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  function proxied(u) {
+    if (S.proxy) {
+      const b = withHttps(S.proxy).replace(/\/+$/, "") + "/";
+      return S.fmt === "path" ? b + u : b + "?url=" + encodeURIComponent(u);
+    }
+    return S.fmt === "path" ? withHttps(PP).replace(/\/*$/, "/") + u : withHttps(PQ) + encodeURIComponent(u);
+  }
+  async function fingerprint() {
+    const a = await sha256(PQ), b = await sha256(PP);
+    const ok = !built(BUILD.h1, "") || (a === BUILD.h1 && b === BUILD.h2);
+    return { a, b, ok, built: !!built(BUILD.h1, "") };
+  }
+  const toast = (m) => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); };
+
+  // what framed sites may ask the browser for (the browser still shows its own prompt)
+  const PERMS = [
+    ["mic", "Microphone", "microphone"], ["cam", "Camera", "camera"], ["loc", "Location", "geolocation"],
+    ["screen", "Screen sharing", "display-capture"], ["clip", "Clipboard", "clipboard-read; clipboard-write"],
+    ["motion", "Motion sensors", "accelerometer; gyroscope; magnetometer"], ["midi", "MIDI devices", "midi"],
+    ["usb", "USB, serial, Bluetooth and HID devices", "usb; serial; bluetooth; hid"], ["fs", "Fullscreen", "fullscreen"],
+    ["auto", "Autoplay", "autoplay"], ["drm", "Protected content (DRM)", "encrypted-media"],
+    ["pip", "Picture in picture", "picture-in-picture"], ["wake", "Keep screen awake", "screen-wake-lock"],
+    ["share", "Share", "web-share"], ["pay", "Payments", "payment"],
+  ];
+  const allowAttr = () => PERMS.filter((p) => !S.perms || S.perms[p[0]] !== false).map((p) => p[2]).join("; ");
+  const applyAllow = () => tabs.forEach((t) => t.iframe && t.iframe.setAttribute("allow", allowAttr()));
+  const SPK_ON = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+  const SPK_OFF = '<svg viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>';
+  function toggleMute(t) {
+    if (!t.iframe || (t.mode || S.method) === "direct") return toast("Muting needs the proxy mode");
+    t.muted = !t.muted;
+    send(t, { cmd: "mute", on: t.muted });
+    renderTabs();
+  }
+
+  // history, saved tabs
+  let hist = jget("wb_hist", []);
+  const saveHist = () => jset("wb_hist", hist.slice(0, 1000));
+  function addHist(url, title) {
+    if (!url) return;
+    if (hist[0] && hist[0].url === url) { if (title) hist[0].title = title; }
+    else hist.unshift({ url, title: title || "", t: Date.now() });
+    saveHist();
+  }
+
+  // real site icons
+  function globeEl() { const g = document.createElement("span"); g.className = "fi"; g.textContent = "\u{1F310}"; g.style.fontSize = "13px"; return g; }
+  function iconEl(url) {
+    if (!/^https?:/i.test(url || "")) return globeEl();
+    const h = hostOf(url), srcs = ["https://www.google.com/s2/favicons?domain=" + h + "&sz=64", "https://icons.duckduckgo.com/ip3/" + h + ".ico"];
+    let i = 0;
+    const img = new Image();
+    img.className = "fi"; img.alt = ""; img.referrerPolicy = "no-referrer";
+    img.onerror = () => { i++; if (i < srcs.length) img.src = srcs[i]; else img.replaceWith(globeEl()); };
+    img.src = srcs[0];
+    return img;
+  }
+  const hostOf = (u) => { try { return new URL(u).hostname; } catch { return u; } };
+  const copy = (t) => { try { navigator.clipboard.writeText(t); } catch {} };
+
+  function normalize(s) {
+    s = (s || "").trim();
+    if (!s) return null;
+    if (/^chrome:\/\//i.test(s)) return s.toLowerCase();
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[^\s\/]+\.[a-z]{2,}([\/:?#]\S*)?$/i.test(s)) return "https://" + s;
+    const tpl = S.engine === "custom" && S.custom.includes("%s") ? S.custom : (ENGINES[S.engine] || ENGINES.ddg)[1];
+    return tpl.replace("%s", encodeURIComponent(s));
+  }
+
+  // ---------------- tabs & groups ----------------
+  let tabs = [], groups = [], active = null, nid = 1, gid = 1, closed = [];
+  const content = $("#content"), omni = $("#omni");
+
+  function newTab(input, o) {
+    o = o || {};
+    const t = { id: nid++, url: "", title: "", loading: false, iframe: null, internal: "newtab", group: o.group || null, mode: null, logs: [], net: [], dom: "", source: "", stor: null };
+    if (o.after && tabs.includes(o.after)) tabs.splice(tabs.indexOf(o.after) + 1, 0, t); else tabs.push(t);
+    if (o.activate !== false || !active) active = t;
+    if (input) go(t, input);
+    regroup(); refresh();
+    if (t === active && !input) omni.focus();
+    return t;
+  }
+
+  function go(t, input) {
+    const u = normalize(input);
+    if (!u) return;
+    if (u.startsWith("chrome://")) {
+      t.internal = u.slice(9) || "newtab"; t.url = ""; t.title = { settings: "Settings", history: "History" }[t.internal] || "New Tab";
+      refresh(); return;
+    }
+    load(t, u);
+  }
+
+  function load(t, u) {
+    const mode = t.mode || S.method;
+    if (mode === "window") {
+      window.open(proxied(u), "_blank");
+      return;
+    }
+    t.internal = null; t.url = u; t.title = mode === "direct" ? hostOf(u) : ""; t.loading = true;
+    t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null; t.lazy = false;
+    addHist(u, "");
+    if (!t.iframe) {
+      const f = document.createElement("iframe");
+      f.setAttribute("allow", allowAttr());
+      f.addEventListener("load", () => { t.loading = false; renderTabs(); });
+      content.appendChild(f);
+      t.iframe = f;
+    }
+    t.iframe.src = mode === "direct" ? u : proxied(u);
+    clearTimeout(t.to);
+    t.to = setTimeout(() => { t.loading = false; renderTabs(); }, 20000);
+    refresh();
+  }
+
+  function toggleDirect(t) {
+    const eff = t.mode || S.method;
+    t.mode = eff === "direct" ? "proxy" : "direct";
+    if (t.url) load(t, t.url); else refresh();
+  }
+
+  function activate(t) { active = t; if (t.lazy) { t.lazy = false; load(t, t.url); return; } refresh(); if (!t.url && !t.internal) omni.focus(); }
+
+  function closeTab(t) {
+    const i = tabs.indexOf(t);
+    if (i < 0) return;
+    if (t.url) { closed.unshift({ url: t.url, title: t.title }); closed.length = Math.min(closed.length, 12); }
+    clearTimeout(t.to);
+    if (t.iframe) t.iframe.remove();
+    tabs.splice(i, 1);
+    regroup();
+    if (!tabs.length) { newTab(); return; }
+    if (active === t) active = tabs[Math.min(i, tabs.length - 1)];
+    if (active.lazy) { active.lazy = false; load(active, active.url); return; }
+    refresh();
+  }
+
+  function regroup() {
+    const order = [], seen = new Set();
+    tabs.forEach((t) => {
+      if (!t.group) { order.push(t); return; }
+      if (seen.has(t.group)) return;
+      seen.add(t.group);
+      tabs.filter((x) => x.group === t.group).forEach((x) => order.push(x));
+    });
+    tabs = order;
+    groups = groups.filter((g) => tabs.some((t) => t.group === g.id));
+  }
+
+  function newGroup(t) {
+    const g = { id: gid++, name: "", color: COLORNAMES[gid % COLORNAMES.length], collapsed: false };
+    groups.push(g); t.group = g.id; regroup(); refresh();
+    const n = prompt("Name this group (optional)", "");
+    if (n) { g.name = n; renderTabs(); }
+  }
+
+  // ---------------- rendering ----------------
+  function refresh() {
+    renderTabs(); showFrames(); updateOmni(); updateStar(); renderMarks(); renderPage(); renderDev(); saveTabs();
+  }
+
+  function showFrames() {
+    tabs.forEach((t) => { if (t.iframe) t.iframe.style.display = t === active && !t.internal ? "block" : "none"; });
+  }
+
+  function renderTabs() {
+    document.body.classList.toggle("vert", !!S.vertical);
+    document.body.classList.toggle("vcol", !!S.vertical && !!S.vcollapsed);
+    document.documentElement.style.setProperty("--vw", (S.vwidth || 240) + "px");
+    $("#vcollapse").innerHTML = S.vcollapsed ? "&raquo;" : "&laquo;";
+    $("#vcollapse").title = S.vcollapsed ? "Expand sidebar" : "Collapse sidebar";
+    const host = S.vertical ? $("#vlist") : $("#tabs");
+    $("#tabs").innerHTML = ""; $("#vlist").innerHTML = "";
+    let lastG = null;
+    tabs.forEach((t) => {
+      const g = t.group ? groups.find((x) => x.id === t.group) : null;
+      if (g && g.id !== lastG) host.appendChild(chipEl(g));
+      lastG = g ? g.id : null;
+      if (g && g.collapsed && t !== active) return;
+      host.appendChild(tabEl(t, g));
+    });
+    document.title = "Web Browser";
+  }
+
+  function tabEl(t, g) {
+    const el = document.createElement("div");
+    el.className = "tab" + (t === active ? " active" : "");
+    if (g) el.style.setProperty("--gc", COLORS[g.color]);
+    el.title = t.title || t.url || "New Tab";
+    const ic = document.createElement("span");
+    ic.className = "ic";
+    if (t.loading) ic.classList.add("spin"); else if (t.url) ic.appendChild(iconEl(t.url)); else ic.textContent = t.internal === "settings" ? "⚙" : t.internal === "history" ? "\u{1F552}" : "\u{1F310}";
+    const tt = document.createElement("span");
+    tt.className = "tt";
+    tt.textContent = t.title || (t.url ? hostOf(t.url) : t.internal === "settings" ? "Settings" : t.internal === "history" ? "History" : "New Tab");
+    const x = document.createElement("button");
+    x.className = "x"; x.textContent = "×"; x.title = "Close tab";
+    x.onmousedown = (e) => e.stopPropagation();
+    x.onclick = (e) => { e.stopPropagation(); closeTab(t); };
+    el.onmousedown = (e) => { if (e.button === 0 && t !== active) activate(t); };
+    el.onauxclick = (e) => { if (e.button === 1) closeTab(t); };
+    el.oncontextmenu = (e) => tabMenu(e, t);
+    const parts = [ic, tt], r = t.rec;
+    if (r && (r.mic || r.cam || r.screen)) {
+      const d = document.createElement("span");
+      d.className = "rec";
+      d.title = "Using " + [r.mic && "microphone", r.cam && "camera", r.screen && "screen"].filter(Boolean).join(", ");
+      parts.push(d);
+    }
+    if (t.audio || t.muted) {
+      const b = document.createElement("button");
+      b.className = "spk"; b.title = t.muted ? "Unmute tab" : "Mute tab";
+      b.innerHTML = t.muted ? SPK_OFF : SPK_ON;
+      b.onmousedown = (e) => e.stopPropagation();
+      b.onclick = (e) => { e.stopPropagation(); toggleMute(t); };
+      parts.push(b);
+    }
+    el.append(...parts, x);
+    return el;
+  }
+
+  function chipEl(g) {
+    const c = document.createElement("span");
+    c.className = "chip";
+    c.style.setProperty("--gc", COLORS[g.color]);
+    c.textContent = g.name || (g.collapsed ? "…" : " ");
+    c.title = "Tab group " + (g.name || g.color);
+    c.onclick = () => { g.collapsed = !g.collapsed; renderTabs(); };
+    c.oncontextmenu = (e) => groupMenu(e, g);
+    return c;
+  }
+
+  function updateOmni() {
+    if (!active) return;
+    $("#framebtn").classList.toggle("on", (active.mode || S.method) === "direct");
+    if (document.activeElement === omni) return;
+    omni.value = active.internal ? (active.internal === "newtab" ? "" : "chrome://" + active.internal) : active.url;
+  }
+
+  // ---------------- bookmarks ----------------
+  const isMarked = (u) => !!u && marks.some((m) => m.url === u);
+  function updateStar() {
+    const on = !!active && isMarked(active.url);
+    $("#star").textContent = on ? "★" : "☆";
+    $("#star").classList.toggle("on", on);
+  }
+  function toggleMark() {
+    const t = active;
+    if (!t || !t.url) return;
+    const i = marks.findIndex((m) => m.url === t.url);
+    if (i >= 0) marks.splice(i, 1); else marks.push({ title: t.title || hostOf(t.url), url: t.url });
+    saveMarks(); renderMarks(); updateStar();
+  }
+  function renderMarks() {
+    const b = $("#marks");
+    b.style.display = S.bar ? "flex" : "none";
+    b.innerHTML = "";
+    marks.forEach((m, i) => {
+      const x = document.createElement("button");
+      x.className = "mk"; x.append(iconEl(m.url), document.createTextNode(m.title)); x.title = m.url;
+      x.onclick = () => (active ? go(active, m.url) : newTab(m.url));
+      x.oncontextmenu = (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        showMenu(ev.clientX, ev.clientY, [
+          { label: "Open in new tab", fn: () => newTab(m.url) },
+          { label: "Rename…", fn: () => { const n = prompt("Bookmark name", m.title); if (n) { m.title = n; saveMarks(); renderMarks(); } } },
+          { label: "Delete", fn: () => { marks.splice(i, 1); saveMarks(); renderMarks(); updateStar(); } },
+        ]);
+      };
+      b.appendChild(x);
+    });
+    if (!marks.length) b.innerHTML = '<span class="dim">No bookmarks yet. Click the star in the address bar.</span>';
+  }
+
+  // ---------------- menus & popups ----------------
+  function showMenu(x, y, items) {
+    closePopups();
+    const m = $("#ctx");
+    m.innerHTML = "";
+    items.forEach((it) => {
+      if (it === "-") { const s = document.createElement("div"); s.className = "sep"; m.appendChild(s); return; }
+      const d = document.createElement("div");
+      d.className = "mi"; d.textContent = it.label;
+      d.onclick = () => { hideMenu(); if (it.fn) it.fn(); };
+      m.appendChild(d);
+    });
+    m.hidden = false;
+    m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 4)) + "px";
+    m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 4)) + "px";
+  }
+  const hideMenu = () => { $("#ctx").hidden = true; };
+  const closePopups = () => { hideMenu(); $("#tsearch").hidden = true; };
+
+  function tabMenu(ev, t) {
+    ev.preventDefault(); ev.stopPropagation();
+    const it = [
+      { label: "New tab to the right", fn: () => newTab(null, { after: t, group: t.group }) },
+      { label: "Reload", fn: () => t.url && load(t, t.url) },
+      { label: "Duplicate", fn: () => newTab(t.url, { after: t, group: t.group }) },
+      "-",
+      { label: "Add tab to new group", fn: () => newGroup(t) },
+    ];
+    groups.filter((g) => g.id !== t.group).forEach((g) => it.push({ label: "Add to group: " + (g.name || g.color), fn: () => { t.group = g.id; regroup(); refresh(); } }));
+    if (t.group) it.push({ label: "Remove from group", fn: () => { t.group = null; regroup(); refresh(); } });
+    it.push("-",
+      { label: (t.mode || S.method) === "direct" ? "Load via proxy" : "Load directly in an iframe", fn: () => toggleDirect(t) },
+      "-",
+      { label: t.muted ? "Unmute tab" : "Mute tab", fn: () => toggleMute(t) },
+      { label: "Close tab", fn: () => closeTab(t) },
+      { label: "Close other tabs", fn: () => { tabs.filter((x) => x !== t).forEach(closeTab); activate(t); } },
+      { label: "Close tabs to the right", fn: () => tabs.slice(tabs.indexOf(t) + 1).forEach(closeTab) });
+    showMenu(ev.clientX, ev.clientY, it);
+  }
+
+  function groupMenu(ev, g) {
+    ev.preventDefault(); ev.stopPropagation();
+    const it = [
+      { label: "Rename group…", fn: () => { const n = prompt("Group name", g.name); if (n !== null) { g.name = n; renderTabs(); } } },
+      { label: g.collapsed ? "Expand group" : "Collapse group", fn: () => { g.collapsed = !g.collapsed; renderTabs(); } },
+      "-",
+    ];
+    COLORNAMES.forEach((c) => it.push({ label: "Color: " + c, fn: () => { g.color = c; renderTabs(); } }));
+    it.push("-",
+      { label: "Ungroup", fn: () => { tabs.forEach((t) => { if (t.group === g.id) t.group = null; }); regroup(); refresh(); } },
+      { label: "Close group", fn: () => tabs.filter((t) => t.group === g.id).forEach(closeTab) });
+    showMenu(ev.clientX, ev.clientY, it);
+  }
+
+  function openTabSearch(anchor) {
+    closePopups();
+    const p = $("#tsearch");
+    p.innerHTML = '<input id="tsq" placeholder="Search tabs" autocomplete="off"><div id="tsl"></div>';
+    p.hidden = false;
+    const r = anchor.getBoundingClientRect();
+    p.style.left = Math.max(4, Math.min(r.left, innerWidth - 350)) + "px";
+    p.style.top = r.bottom + 4 + "px";
+    const draw = () => {
+      const q = $("#tsq").value.toLowerCase(), l = $("#tsl");
+      l.innerHTML = "";
+      const match = (a) => !q || (a.title || "").toLowerCase().includes(q) || (a.url || "").toLowerCase().includes(q);
+      const head = (h) => { const d = document.createElement("div"); d.className = "sh"; d.textContent = h; l.appendChild(d); };
+      const row = (a, fn) => { const d = document.createElement("div"); d.className = "mi"; d.textContent = a.title || a.url || "New Tab"; d.title = a.url || ""; d.onclick = () => { p.hidden = true; fn(); }; l.appendChild(d); };
+      const open = tabs.filter(match);
+      head("Open tabs (" + open.length + ")");
+      open.forEach((t) => row(t, () => activate(t)));
+      const rc = closed.filter(match);
+      if (rc.length) { head("Recently closed"); rc.forEach((c) => row(c, () => newTab(c.url))); }
+    };
+    draw();
+    $("#tsq").oninput = draw;
+    $("#tsq").focus();
+  }
+
+  function mainMenu() {
+    const r = $("#menubtn").getBoundingClientRect();
+    showMenu(r.right - 220, r.bottom + 4, [
+      { label: "New tab", fn: () => newTab() },
+      { label: "New tab in new group", fn: () => newGroup(newTab()) },
+      "-",
+      { label: "Bookmark this tab (Ctrl+D)", fn: toggleMark },
+      { label: (S.bar ? "Hide" : "Show") + " bookmarks bar", fn: () => { S.bar = !S.bar; save(); renderMarks(); } },
+      { label: (S.vertical ? "Use horizontal tabs" : "Use vertical tabs"), fn: () => { S.vertical = !S.vertical; save(); refresh(); } },
+      { label: "Search tabs", fn: () => openTabSearch($("#menubtn")) },
+      "-",
+      { label: "Load this tab directly in an iframe", fn: () => active && toggleDirect(active) },
+      { label: "Picture in picture", fn: pip },
+      { label: "History", fn: () => go(active || newTab(), "chrome://history") },
+      { label: "Developer tools (F12)", fn: toggleDev },
+      { label: "Clear site data (all open tabs)", fn: clearAllSites },
+      "-",
+      { label: "Settings", fn: () => go(active || newTab(), "chrome://settings") },
+    ]);
+  }
+
+  // ---------------- messages from proxied pages ----------------
+  const send = (t, msg) => { try { t.iframe.contentWindow.postMessage(Object.assign({ type: "px-dt-cmd" }, msg), "*"); } catch {} };
+  const cfg = () => ({ ws: S.ws, fetch: S.fetch, workers: S.workers, spoof: S.spoof, keys: keyList() });
+  const pushCfg = () => tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
+  const clearAllSites = () => { if (confirm("Clear cookies, storage and IndexedDB for all open sites?")) tabs.forEach((t) => t.iframe && send(t, { cmd: "clearsite" })); };
+
+  addEventListener("message", (e) => {
+    const d = e.data;
+    if (!d || typeof d !== "object") return;
+    const t = tabs.find((x) => x.iframe && x.iframe.contentWindow === e.source);
+    if (!t) return;
+    switch (d.type) {
+      case "proxy-nav":
+        t.url = d.url; t.title = d.title || ""; t.loading = false; addHist(t.url, t.title); saveTabs();
+        if (t === active && document.activeElement !== omni) omni.value = t.url;
+        renderTabs(); updateStar(); break;
+      case "proxy-loading":
+        t.loading = true; renderTabs();
+        clearTimeout(t.to);
+        t.to = setTimeout(() => { t.loading = false; renderTabs(); }, 15000);
+        break;
+      case "proxy-open": newTab(d.url, { after: t, group: t.group }); break;
+      case "px-hello":
+        t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null;
+        send(t, { cmd: "cfg", cfg: cfg() });
+        t.audio = false; t.rec = null;
+        if (t.muted) send(t, { cmd: "mute", on: true });
+        if (t === active) renderDev();
+        break;
+      case "px-dt": dtMsg(t, d); break;
+      case "px-ctx": pageMenu(t, d); break;
+      case "px-click": closePopups(); break;
+      case "px-key": runKey(d.combo); break;
+      case "px-media": {
+        const was = JSON.stringify([t.audio, t.rec]);
+        t.audio = !!d.audio; t.rec = d.rec;
+        if (was !== JSON.stringify([t.audio, t.rec])) renderTabs();
+        break;
+      }
+    }
+  });
+
+  function dtMsg(t, d) {
+    const k = d.k, x = d.d;
+    if (k === "console") { t.logs.push(x); if (t.logs.length > 500) t.logs.shift(); }
+    else if (k === "net") { t.net.push(x); if (t.net.length > 400) t.net.shift(); }
+    else if (k === "dom") t.dom = x.html;
+    else if (k === "source") t.source = x.text;
+    else if (k === "storage") t.stor = x;
+    else if (k === "toast") toast(x.t);
+    else if (k === "evalres") t.logs.push({ l: x.err ? "error" : "result", t: x.t });
+    if (t === active && devOpen) renderDev();
+  }
+
+  function nav(c) {
+    const t = active;
+    if (!t || !t.iframe || t.internal) return;
+    if (c === "reload") { load(t, t.url); return; }
+    try { t.iframe.contentWindow.postMessage({ type: "proxy-cmd", cmd: c }, "*"); } catch {}
+  }
+
+  function pageMenu(t, d) {
+    if (t !== active) return;
+    const r = t.iframe.getBoundingClientRect();
+    const it = [
+      { label: "Back", fn: () => nav("back") },
+      { label: "Forward", fn: () => nav("forward") },
+      { label: "Reload", fn: () => nav("reload") },
+      "-",
+    ];
+    if (d.link) it.push({ label: "Open link in new tab", fn: () => newTab(d.link, { after: t, group: t.group }) }, { label: "Copy link address", fn: () => copy(d.link) }, "-");
+    if (d.img) it.push({ label: "Open image in new tab", fn: () => newTab(d.img, { after: t, group: t.group }) }, { label: "Copy image address", fn: () => copy(d.img) }, "-");
+    if (d.sel) it.push({ label: "Copy", fn: () => copy(d.sel) }, "-");
+    it.push(
+      { label: isMarked(t.url) ? "Remove bookmark" : "Bookmark this page", fn: toggleMark },
+      { label: "Picture in picture", fn: pip },
+      { label: "View page source", fn: () => openDev("sources") },
+      { label: "Inspect", fn: () => openDev("elements") });
+    showMenu(r.left + d.x, r.top + d.y, it);
+  }
+
+  // ---------------- developer tools ----------------
+  let devOpen = false, devPanel = "console";
+  function openDev(p) { devOpen = true; if (p) devPanel = p; $("#dev").hidden = false; renderDev(); }
+  function toggleDev() { if (devOpen) { devOpen = false; $("#dev").hidden = true; } else openDev(); }
+
+  function renderDev() {
+    if (!devOpen) return;
+    $$("#devbar [data-p]").forEach((b) => b.classList.toggle("on", b.dataset.p === devPanel));
+    const t = active, body = $("#devbody");
+    if (!t || t.internal || !t.iframe) { body.innerHTML = '<p class="dim">Open a page to inspect it.</p>'; return; }
+    if ((t.mode || S.method) === "direct") { body.innerHTML = '<p class="dim">This tab is loaded directly in an iframe, so it can\'t be inspected. Switch it back to the proxy.</p>'; return; }
+
+    if (devPanel === "console") {
+      let list = $("#clist");
+      if (!list) {
+        body.innerHTML = '<div id="clist"></div><input id="cin" placeholder="Run JavaScript in the page…" autocomplete="off">';
+        $("#cin").onkeydown = (ev) => {
+          if (ev.key === "Enter" && ev.target.value) {
+            const code = ev.target.value;
+            t.logs.push({ l: "input", t: code }); ev.target.value = "";
+            send(t, { cmd: "eval", code }); renderDev();
+          }
+        };
+        list = $("#clist");
+      }
+      list.innerHTML = "";
+      t.logs.forEach((l) => {
+        const d = document.createElement("div");
+        d.className = "log " + l.l;
+        d.textContent = (l.l === "input" ? "› " : l.l === "result" ? "← " : "") + l.t;
+        list.appendChild(d);
+      });
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
+    if (devPanel === "elements") {
+      body.innerHTML = '<div style="padding:6px 8px"><button class="btn" id="dref">Refresh</button></div><pre></pre>';
+      $("#dref").onclick = () => send(t, { cmd: "dom" });
+      body.querySelector("pre").textContent = (t.dom || "Loading the page DOM…").replace(/></g, ">\n<");
+      if (!t.dom) send(t, { cmd: "dom" });
+      return;
+    }
+    if (devPanel === "sources") {
+      body.innerHTML = '<div style="padding:6px 8px"><button class="btn" id="dref">Reload source</button></div><pre></pre>';
+      $("#dref").onclick = () => send(t, { cmd: "source" });
+      body.querySelector("pre").textContent = t.source || "Loading page source…";
+      if (!t.source) send(t, { cmd: "source" });
+      return;
+    }
+    if (devPanel === "network") {
+      body.innerHTML = "<table><tr><th>Method</th><th>Status</th><th>Type</th><th>Time</th><th>URL</th></tr>" +
+        t.net.map((n) => "<tr><td>" + esc(n.m) + "</td><td>" + (n.s || "failed") + "</td><td>" + esc(n.ty) + "</td><td>" + n.t + " ms</td><td title=\"" + esc(n.u) + "\">" + esc(n.u) + "</td></tr>").join("") + "</table>" +
+        (t.net.length ? "" : '<p class="dim">No fetch / XHR requests yet.</p>');
+      return;
+    }
+    if (devPanel === "application") {
+      const s = t.stor;
+      if (!s) { body.innerHTML = '<p class="dim">Loading…</p>'; send(t, { cmd: "storage" }); return; }
+      const tbl = (title, rows) => '<div class="sh">' + title + " (" + rows.length + ")</div><table>" +
+        (rows.map((r) => "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>").join("") || '<tr><td class="dim">empty</td></tr>') + "</table>";
+      body.innerHTML = '<div style="padding:6px 8px"><button class="btn" id="dr">Refresh</button> <button class="btn" id="dc" style="background:#d93025">Clear site data</button></div>' +
+        tbl("Cookies", s.cookies) + tbl("Local storage", s.ls) + tbl("Session storage", s.ss) + tbl("IndexedDB", s.idb.map((x) => [x, ""]));
+      $("#dr").onclick = () => { t.stor = null; renderDev(); };
+      $("#dc").onclick = () => { if (confirm("Clear cookies, storage and IndexedDB for this site?")) { send(t, { cmd: "clearsite" }); t.stor = null; } };
+    }
+  }
+
+  // ---------------- internal pages ----------------
+  function renderPage() {
+    const p = $("#page"), t = active;
+    if (!t || !t.internal) { p.hidden = true; return; }
+    p.hidden = false;
+    if (t.internal === "settings") {
+      p.innerHTML = settingsHTML();
+      fingerprint().then((f) => { const el = $("#tfp"); if (el) el.textContent = "Proxy address fingerprint (SHA-256): " + f.a.slice(0, 16) + "\u2026 " + (f.built ? (f.ok ? "\u2713 matches the build" : "\u26a0 does not match the build") : "(not built from secrets)"); });
+      return;
+    }
+    if (t.internal === "history") { renderHistory(p, t); return; }
+    p.innerHTML = '<div class="ntp"><h1>Web Browser</h1><form id="nf"><input id="nq" placeholder="Search or type a URL" autocomplete="off"></form><div class="tiles"></div></div>';
+    const tiles = p.querySelector(".tiles");
+    marks.slice(0, 9).forEach((m) => {
+      const b = document.createElement("button");
+      b.className = "tile";
+      b.innerHTML = "<i></i><span></span>";
+      b.querySelector("i").appendChild(iconEl(m.url));
+      b.querySelector("span").textContent = m.title;
+      b.onclick = () => go(t, m.url);
+      tiles.appendChild(b);
+    });
+    const add = document.createElement("button");
+    add.className = "tile";
+    add.innerHTML = "<i>+</i><span>Add shortcut</span>";
+    add.onclick = () => {
+      const u = prompt("Website address (e.g. example.com)");
+      const n = u && normalize(u);
+      if (!n || n.startsWith("chrome://")) return;
+      const name = prompt("Name", hostOf(n));
+      marks.push({ title: name || hostOf(n), url: n });
+      saveMarks(); renderMarks(); renderPage();
+    };
+    tiles.appendChild(add);
+    $("#nf").onsubmit = (e) => { e.preventDefault(); go(t, $("#nq").value); };
+  }
+
+  function renderHistory(p, t) {
+    p.innerHTML = '<div class="sbar"><b>History</b><input id="hq" placeholder="Search history" autocomplete="off"><button class="btn" id="hclear">Clear all</button></div><div class="sw"><main style="padding-top:16px"><div class="card" id="hl"></div></main></div>';
+    const draw = () => {
+      const q = $("#hq").value.toLowerCase(), l = $("#hl");
+      l.innerHTML = "";
+      const items = hist.filter((h) => !q || h.url.toLowerCase().includes(q) || (h.title || "").toLowerCase().includes(q)).slice(0, 300);
+      if (!items.length) l.innerHTML = "<p>No history.</p>";
+      items.forEach((h) => {
+        const r = document.createElement("div");
+        r.className = "row"; r.style.cursor = "pointer";
+        const left = document.createElement("span");
+        left.style.cssText = "display:flex;gap:10px;align-items:center;min-width:0;overflow:hidden";
+        const tx = document.createElement("span");
+        tx.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+        tx.textContent = h.title || hostOf(h.url);
+        const sm = document.createElement("small");
+        sm.textContent = h.url;
+        tx.appendChild(sm);
+        left.append(iconEl(h.url), tx);
+        const tm = document.createElement("small");
+        tm.style.whiteSpace = "nowrap"; tm.textContent = new Date(h.t).toLocaleString();
+        r.append(left, tm);
+        r.onclick = () => go(t, h.url);
+        l.appendChild(r);
+      });
+    };
+    $("#hq").oninput = draw;
+    $("#hclear").onclick = () => { if (confirm("Clear all browsing history?")) { hist = []; saveHist(); draw(); } };
+    draw();
+  }
+
+  function permHTML() {
+    return '<section id="s-perm"><h2>Site permissions</h2><div class="card">' +
+      PERMS.map((p) => '<label class="row"><span>' + p[1] + '</span><input type="checkbox" data-perm="' + p[0] + '"' + (!S.perms || S.perms[p[0]] !== false ? " checked" : "") + "></label>").join("") +
+      '<div class="row"><span>Apply now<small>Reloads every open tab with the new permissions</small></span><button class="btn" data-act="reloadall">Reload tabs</button></div>' +
+      "<p>These choose what sites in a tab are allowed to ask for. Your browser still asks before a site uses the camera, microphone or location, and that prompt shows the proxy's address, so your answer applies to all proxied sites. A red dot on a tab means it is using the microphone, camera or screen.</p></div></section>";
+  }
+
+  function kbHTML() {
+    return '<section id="s-keys"><h2>Keyboard shortcuts</h2><div class="card">' +
+      Object.keys(ACTIONS).map((id) => '<div class="row"><span>' + ACTIONS[id][0] + '</span><button class="kbtn" data-key="' + id + '">' + (capturing === id ? "Press keys\u2026" : esc(keyOf(id) || "Not set")) + "</button></div>").join("") +
+      '<div class="row"><span>Reset shortcuts<small>Click a shortcut, then press the new keys. Backspace clears it, Esc cancels.</small></span><button class="btn" data-act="resetkeys">Reset</button></div>' +
+      "<p>Browsers may keep Ctrl+T, Ctrl+W and Ctrl+Shift+T for themselves. In fullscreen (F11) they can work; otherwise pick Alt shortcuts.</p></div></section>";
+  }
+
+  function settingsHTML() {
+    const cb = (k, l, d) => '<label class="row"><span>' + l + (d ? "<small>" + d + "</small>" : "") + '</span><input type="checkbox" data-k="' + k + '"' + (S[k] ? " checked" : "") + "></label>";
+    const sel = (k, l, o) => '<label class="row"><span>' + l + '</span><select data-k="' + k + '">' + o.map((x) => '<option value="' + x[0] + '"' + (S[k] === x[0] ? " selected" : "") + ">" + x[1] + "</option>").join("") + "</select></label>";
+    const txt = (k, l, ph, d) => '<label class="row"><span>' + l + (d ? "<small>" + d + "</small>" : "") + '</span><input class="tx" data-k="' + k + '" value="' + esc(S[k]) + '" placeholder="' + esc(ph || "") + '"></label>';
+    const radio = (v, l, d) => '<label class="row"><span>' + l + "<small>" + d + '</small></span><input type="radio" name="method" data-k="method" value="' + v + '"' + (S.method === v ? " checked" : "") + "></label>";
+    return '<div class="sbar"><b>Settings</b><input id="sq" placeholder="Search settings" autocomplete="off"></div><div class="sw"><nav>' +
+      '<a data-go="s-app">Appearance</a><a data-go="s-search">Search engine</a><a data-go="s-access">Site access</a><a data-go="s-priv">Privacy and security</a><a data-go="s-perm">Site permissions</a><a data-go="s-keys">Keyboard shortcuts</a><a data-go="s-start">On startup</a><a data-go="s-about">About</a></nav><main>' +
+      '<section id="s-app"><h2>Appearance</h2><div class="card">' +
+        sel("theme", "Theme", [["light", "Light"], ["dark", "Dark"], ["system", "Same as device"]]) +
+        cb("bar", "Show bookmarks bar") + cb("vertical", "Use vertical tabs", "Show tabs in a sidebar on the left") + "</div></section>" +
+      '<section id="s-search"><h2>Search engine</h2><div class="card">' +
+        sel("engine", "Search engine used in the address bar", [["ddg", "DuckDuckGo"], ["bing", "Bing"], ["brave", "Brave Search"], ["custom", "Custom"]]) +
+        txt("custom", "Custom search URL", "https://example.com/?q=%s", "Use %s where the search terms go") + "</div></section>" +
+      '<section id="s-access"><h2>Site access</h2><div class="card">' +
+        txt("proxy", "Proxy Worker address", "Built-in address", "Leave empty to use the address built into this page") +
+        sel("fmt", "Address format", [["query", "/?url=  (encoded)"], ["path", "/https://site  (path)"]]) +
+        radio("proxy", "Proxy iframe (recommended)", "The page loads in a frame from your Worker, which rewrites links, scripts and requests") +
+        radio("direct", "Direct iframe", "Loads the site straight in a frame, no proxy. Many sites refuse to be framed") +
+        radio("window", "New window", "Opens the proxied page in a separate browser window") +
+        cb("fetch", "Rewrite fetch / XHR / beacons", "Sends the page's own network requests through the Worker") +
+        cb("ws", "Tunnel WebSockets", "Live connections go through the Worker") +
+        cb("workers", "Rewrite Web Workers", "Worker and SharedWorker scripts load through the Worker") +
+        cb("spoof", "Spoof site location", "Pages see their real address (like youtube.com) instead of the proxy address") +
+        '<p><b>How it works:</b> the Worker fetches each page, rewrites its links, styles and scripts, and keeps cookies and storage separate per site. Service workers are turned off inside proxied pages. Sites that check for bots or block data-center addresses (Google search, some video sites) can still refuse to load.</p>' +
+      "</div></section>" +
+      '<section id="s-priv"><h2>Privacy and security</h2><div class="card">' +
+        '<div class="row"><span>Clear site data<small>Cookies, local storage and IndexedDB for every open site</small></span><button class="btn" data-act="clear">Clear</button></div>' +
+        '<div class="row"><span>Clear browsing history<small>Empties the History page</small></span><button class="btn" data-act="clearhist">Clear</button></div>' +
+        '<div class="row"><span>Reset all settings<small>Bookmarks are kept</small></span><button class="btn" data-act="reset">Reset</button></div>' +
+        "<p>Cookies and site data for each website are kept in this browser, separately per site. Sites you open through the proxy share one address, so only browse sites you trust while signed in.</p></div></section>" +
+      permHTML() +
+      kbHTML() +
+      '<section id="s-start"><h2>On startup</h2><div class="card">' + cb("restore", "Continue where you left off", "Reopen your tabs from last time") + txt("home", "Home page", "Leave empty for the New Tab page") + "</div></section>" +
+      '<section id="s-about"><h2>About</h2><div class="card"><div class="row"><span>Web Browser<small>Test the connection to your proxy Worker</small></span><button class="btn" data-act="test">Test proxy</button></div><p id="tres"></p><p id="tfp"></p></div></section>' +
+      "</main></div>";
+  }
+
+  function applySettings() {
+    const dark = S.theme === "dark" || (S.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }
+
+  $("#page").addEventListener("change", (e) => {
+    const pk = e.target.dataset && e.target.dataset.perm;
+    if (pk) { S.perms = Object.assign({}, S.perms, { [pk]: e.target.checked }); save(); applyAllow(); toast("Reload tabs to apply"); return; }
+    const k = e.target.dataset && e.target.dataset.k;
+    if (!k) return;
+    S[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    save(); applySettings();
+    if (k === "vertical") renderTabs();
+    if (k === "bar") renderMarks();
+    if (k === "ws" || k === "fetch" || k === "workers" || k === "spoof") tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
+    updateOmni();
+  });
+  $("#page").addEventListener("input", (e) => {
+    if (e.target.id === "sq") {
+      const q = e.target.value.toLowerCase();
+      $$("#page section").forEach((s) => { s.hidden = !!q && !s.textContent.toLowerCase().includes(q); });
+    }
+  });
+  $("#page").addEventListener("click", (e) => {
+    const kid = e.target.dataset && e.target.dataset.key;
+    if (kid) { capturing = kid; renderPage(); return; }
+    const g = e.target.dataset && e.target.dataset.go;
+    if (g) { const s = document.getElementById(g); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const a = e.target.dataset && e.target.dataset.act;
+    if (a === "clear") clearAllSites();
+    else if (a === "clearhist") { if (confirm("Clear all browsing history?")) { hist = []; saveHist(); toast("History cleared"); } }
+    else if (a === "reloadall") { tabs.forEach((t) => t.url && t.iframe && load(t, t.url)); toast("Reloading tabs"); }
+    else if (a === "resetkeys") { S.keys = {}; save(); renderPage(); pushCfg(); }
+    else if (a === "reset") { if (confirm("Reset all settings to default?")) { S = Object.assign({}, DEF); save(); applySettings(); refresh(); } }
+    else if (a === "test") {
+      const out = $("#tres");
+      out.textContent = "Testing…";
+      fetch(proxied("https://example.com"), { cache: "no-store" })
+        .then((r) => { out.textContent = r.ok ? "Proxy is working (status " + r.status + ")." : "The Worker answered with status " + r.status + "."; })
+        .catch(() => { out.textContent = "Could not reach the Worker. Check the address above, and that you are signed in if Zero Trust is on."; });
+    }
+  });
+
+  // ---------------- wiring ----------------
+  $("#newtab").onclick = () => newTab();
+  $("#vnew").onclick = () => newTab();
+  $("#vcollapse").onclick = () => { S.vcollapsed = !S.vcollapsed; save(); renderTabs(); };
+  $("#vgrip").onmousedown = (e) => {
+    e.preventDefault();
+    if (S.vcollapsed) return;
+    const g = $("#vgrip");
+    g.classList.add("drag"); content.style.pointerEvents = "none";
+    const move = (ev) => { S.vwidth = Math.max(160, Math.min(520, ev.clientX)); document.documentElement.style.setProperty("--vw", S.vwidth + "px"); };
+    const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); g.classList.remove("drag"); content.style.pointerEvents = ""; save(); };
+    addEventListener("mousemove", move); addEventListener("mouseup", up);
+  };
+  $("#voff").onclick = () => { S.vertical = false; save(); refresh(); };
+  $("#tsbtn").onclick = (e) => { e.stopPropagation(); openTabSearch($("#tsbtn")); };
+  $("#vsearch").onclick = (e) => { e.stopPropagation(); openTabSearch($("#vsearch")); };
+  $("#back").onclick = () => nav("back");
+  $("#fwd").onclick = () => nav("forward");
+  $("#reload").onclick = () => nav("reload");
+  $("#star").onclick = toggleMark;
+  $("#framebtn").onclick = () => active && toggleDirect(active);
+  $("#devbtn").onclick = toggleDev;
+  $("#devclose").onclick = toggleDev;
+  $("#menubtn").onclick = (e) => { e.stopPropagation(); mainMenu(); };
+  $$("#devbar [data-p]").forEach((b) => (b.onclick = () => { devPanel = b.dataset.p; renderDev(); }));
+  omni.addEventListener("focus", () => omni.select());
+  omni.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { go(active, omni.value); omni.blur(); }
+    if (e.key === "Escape") { omni.blur(); updateOmni(); }
+  });
+
+  $("#devgrip").onmousedown = (e) => {
+    e.preventDefault();
+    content.style.pointerEvents = "none";
+    const move = (ev) => { $("#dev").style.height = Math.max(120, Math.min(innerHeight - 200, innerHeight - ev.clientY)) + "px"; };
+    const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); content.style.pointerEvents = ""; };
+    addEventListener("mousemove", move); addEventListener("mouseup", up);
+  };
+
+  document.addEventListener("mousedown", (e) => {
+    if (!e.target.closest("#ctx") && !e.target.closest("#tsearch")) closePopups();
+  });
+  document.addEventListener("contextmenu", (e) => {
+    if (e.target.closest("input,textarea,select")) return;
+    e.preventDefault();
+    showMenu(e.clientX, e.clientY, [
+      { label: "New tab", fn: () => newTab() },
+      { label: "Reload", fn: () => nav("reload") },
+      { label: "Bookmark this tab", fn: toggleMark },
+      { label: "Developer tools", fn: toggleDev },
+      { label: "Settings", fn: () => go(active || newTab(), "chrome://settings") },
+    ]);
+  });
+  // ---------------- keyboard shortcuts ----------------
+  let capturing = null;
+  function cycle(d) { const i = tabs.indexOf(active); if (tabs.length > 1) activate(tabs[(i + d + tabs.length) % tabs.length]); }
+  function pip() {
+    const t = active;
+    if (!t || !t.iframe || t.internal) return toast("Open a page with a video first");
+    if ((t.mode || S.method) === "direct") return toast("Picture in picture needs the proxy mode");
+    const m = { type: "px-dt-cmd", cmd: "pip" };
+    try { t.iframe.contentWindow.postMessage(m, { targetOrigin: "*", includeUserActivation: true }); }
+    catch { t.iframe.contentWindow.postMessage(m, "*"); }
+  }
+  function toggleFs() {
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    document.documentElement.requestFullscreen().then(() => { try { navigator.keyboard && navigator.keyboard.lock(); } catch {} }).catch(() => {});
+  }
+  const ACTIONS = {
+    newtab: ["New tab", "Ctrl+T", () => newTab()],
+    closetab: ["Close tab", "Ctrl+W", () => active && closeTab(active)],
+    reopen: ["Reopen closed tab", "Ctrl+Shift+T", () => { const c = closed.shift(); if (c) newTab(c.url); }],
+    nexttab: ["Next tab", "Ctrl+Tab", () => cycle(1)],
+    prevtab: ["Previous tab", "Ctrl+Shift+Tab", () => cycle(-1)],
+    focus: ["Focus address bar", "Ctrl+L", () => omni.focus()],
+    bookmark: ["Bookmark this tab", "Ctrl+D", toggleMark],
+    tabsearch: ["Search tabs", "Ctrl+Shift+A", () => openTabSearch($(S.vertical ? "#vsearch" : "#tsbtn"))],
+    devtools: ["Developer tools", "F12", toggleDev],
+    reload: ["Reload", "Ctrl+R", () => nav("reload")],
+    back: ["Back", "Alt+ArrowLeft", () => nav("back")],
+    forward: ["Forward", "Alt+ArrowRight", () => nav("forward")],
+    history: ["History", "Ctrl+H", () => go(active || newTab(), "chrome://history")],
+    settings: ["Settings", "Ctrl+,", () => go(active || newTab(), "chrome://settings")],
+    pip: ["Picture in picture", "Alt+P", pip],
+    fullscreen: ["Fullscreen", "F11", toggleFs],
+  };
+  const keyOf = (id) => (S.keys && S.keys[id] !== undefined ? S.keys[id] : ACTIONS[id][1]);
+  const keyList = () => Object.keys(ACTIONS).map(keyOf).filter(Boolean);
+  function combo(e) {
+    const k = e.key;
+    if (!k || k === "Control" || k === "Shift" || k === "Alt" || k === "Meta") return "";
+    const p = [];
+    if (e.ctrlKey || e.metaKey) p.push("Ctrl");
+    if (e.altKey) p.push("Alt");
+    if (e.shiftKey) p.push("Shift");
+    p.push(k.length === 1 ? k.toUpperCase() : k === " " ? "Space" : k);
+    return p.join("+");
+  }
+  function runKey(c) {
+    for (const id in ACTIONS) if (c && keyOf(id) === c) { ACTIONS[id][2](); return true; }
+    return false;
+  }
+  addEventListener("keydown", (e) => {
+    if (capturing) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === "Escape") { capturing = null; renderPage(); return; }
+      let c = "";
+      if (e.key !== "Backspace" && e.key !== "Delete") { c = combo(e); if (!c) return; }
+      S.keys = Object.assign({}, S.keys, { [capturing]: c });
+      capturing = null; save(); renderPage(); pushCfg();
+      return;
+    }
+    if (e.key === "Escape") closePopups();
+    const c = combo(e);
+    if (!c) return;
+    const typing = e.target.matches && e.target.matches("input,textarea,select");
+    if (typing && !(e.ctrlKey || e.altKey || e.metaKey || /^F\d+$/.test(e.key))) return;
+    if (runKey(c)) e.preventDefault();
+  }, true);
+
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applySettings);
+
+  applySettings();
+  function saveTabs() {
+    jset("wb_tabs", { a: tabs.indexOf(active), g: groups, t: tabs.map((t) => ({ u: t.url, ti: t.title, g: t.group, m: t.mode, i: t.internal })) });
+  }
+  function restore() {
+    const d = S.restore ? jget("wb_tabs", null) : null;
+    if (!d || !Array.isArray(d.t) || !d.t.length) return false;
+    groups = Array.isArray(d.g) ? d.g : [];
+    gid = Math.max(1, ...groups.map((g) => g.id + 1));
+    d.t.forEach((x) => tabs.push({ id: nid++, url: x.u || "", title: x.ti || "", loading: false, iframe: null, internal: x.u ? null : x.i || "newtab", group: x.g || null, mode: x.m || null, logs: [], net: [], dom: "", source: "", stor: null, lazy: !!x.u }));
+    active = tabs[Math.min(Math.max(d.a, 0), tabs.length - 1)];
+    regroup();
+    if (active.lazy) { active.lazy = false; load(active, active.url); } else refresh();
+    return true;
+  }
+
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+  fingerprint().then((f) => { if (f.built && !f.ok) toast("Proxy address does not match its SHA-256 fingerprint"); });
+  if (!restore()) newTab(S.home || null);
+})();
+
+</script>
+</body>
+</html>
