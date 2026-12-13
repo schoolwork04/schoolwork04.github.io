@@ -64,7 +64,17 @@
   .mk{width:auto;max-width:160px;height:26px;padding:0 10px;border-radius:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:26px}
   .dim{color:var(--muted);padding:4px 8px}
 
-  #content{position:relative;flex:1;min-height:0;background:#fff}
+  #work{flex:1;min-height:0;display:flex;flex-direction:row}
+  .dock-bottom #work{flex-direction:column}
+  #content{position:relative;flex:1;min-width:0;min-height:0;background:#fff}
+  .dock-right #dev{width:var(--dw,440px);border-left:1px solid var(--line)}
+  .dock-bottom #dev{height:var(--dh,300px);border-top:1px solid var(--line)}
+  #devgrip{position:absolute;z-index:3}
+  .dock-right #devgrip{left:-3px;top:0;bottom:0;width:6px;cursor:ew-resize}
+  .dock-bottom #devgrip{left:0;right:0;top:-3px;height:6px;cursor:ns-resize}
+  #devgrip:hover{background:var(--blue);opacity:.4}
+  #fetchbtn{width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+  #fetchbtn.on{background:var(--blue);color:#fff}
   #content>iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
   #page{position:absolute;inset:0;overflow:auto;background:var(--tool)}
 
@@ -76,8 +86,7 @@
   #tsearch input{width:100%;margin-bottom:6px}
   .sh{color:var(--muted);font-size:11px;padding:6px 10px 2px;text-transform:uppercase}
 
-  #dev{display:flex;flex-direction:column;height:300px;background:var(--panel);border-top:1px solid var(--line);flex:none}
-  #devgrip{height:5px;cursor:ns-resize;background:var(--line);flex:none}
+  #dev{position:relative;display:flex;flex-direction:column;background:var(--panel);flex:none}
   #devbar{display:flex;gap:2px;padding:0 6px;border-bottom:1px solid var(--line);flex:none;align-items:center}
   #devbar .t{width:auto;height:30px;border-radius:0;padding:0 12px;color:var(--text)}
   #devbar .t.on{border-bottom:2px solid var(--blue);color:var(--blue)}
@@ -158,13 +167,16 @@
       <button id="framebtn" title="Load this tab directly in an iframe (no proxy)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="9" width="10" height="7" rx="1"/></svg>
       </button>
+      <button id="fetchbtn" title="Fetch and display: download the page and show it in an isolated frame">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+      </button>
       <button id="devbtn" title="Developer tools (F12)">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg>
       </button>
       <button id="menubtn" title="Customize and control">&#8942;</button>
     </div>
     <div id="marks"></div>
-    <div id="content"><div id="page" hidden></div></div>
+    <div id="work"><div id="content"><div id="page" hidden></div></div>
     <div id="dev" hidden>
       <div id="devgrip"></div>
       <div id="devbar">
@@ -177,7 +189,7 @@
         <button id="devclose" title="Close">&#10005;</button>
       </div>
       <div id="devbody"></div>
-    </div>
+    </div></div>
   </div>
 </div>
 <div id="ctx" hidden></div>
@@ -194,7 +206,7 @@
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   // ---------------- settings / data ----------------
-  const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, home: "" };
+  const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", devdock: "right", offline: true, restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, home: "" };
   let S = Object.assign({}, DEF, jget("wb_settings", {}));
   let marks = jget("wb_marks", []);
   const save = () => jset("wb_settings", S);
@@ -244,7 +256,7 @@
   const SPK_ON = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
   const SPK_OFF = '<svg viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>';
   function toggleMute(t) {
-    if (!t.iframe || (t.mode || S.method) === "direct") return toast("Muting needs the proxy mode");
+    if (!t.iframe || ["direct", "fetch"].includes(t.mode || S.method)) return toast("Muting needs the proxy mode");
     t.muted = !t.muted;
     send(t, { cmd: "mute", on: t.muted });
     renderTabs();
@@ -316,20 +328,71 @@
       window.open(proxied(u), "_blank");
       return;
     }
+    if (mode === "fetch") { loadFetch(t, u); return; }
     t.internal = null; t.url = u; t.title = mode === "direct" ? hostOf(u) : ""; t.loading = true;
     t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null; t.lazy = false;
     addHist(u, "");
-    if (!t.iframe) {
-      const f = document.createElement("iframe");
-      f.setAttribute("allow", allowAttr());
-      f.addEventListener("load", () => { t.loading = false; renderTabs(); });
-      content.appendChild(f);
-      t.iframe = f;
-    }
+    mkFrame(t, "proxy");
+    t.iframe.removeAttribute("srcdoc");
     t.iframe.src = mode === "direct" ? u : proxied(u);
     clearTimeout(t.to);
     t.to = setTimeout(() => { t.loading = false; renderTabs(); }, 20000);
     refresh();
+  }
+
+  const baseQ = () => (S.proxy ? withHttps(S.proxy).replace(/\/+$/, "") + "/?url=" : withHttps(PQ));
+  const FETCH_NAV = 'document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||e.defaultPrevented||e.button!==0)return;var h=a.href;if(/^https?:/i.test(h)){e.preventDefault();parent.postMessage({type:"px-fetch-nav",url:h},"*")}},true);document.addEventListener("submit",function(e){var f=e.target;if((f.method||"get").toLowerCase()!=="get")return;e.preventDefault();var u=new URL(f.action||document.baseURI);new FormData(f).forEach(function(v,k){if(typeof v==="string")u.searchParams.set(k,v)});parent.postMessage({type:"px-fetch-nav",url:u.href},"*")},true);';
+
+  function mkFrame(t, kind) {
+    if (t.iframe && t.iframe.dataset.kind !== kind) { t.iframe.remove(); t.iframe = null; }
+    if (t.iframe) return;
+    const f = document.createElement("iframe");
+    f.dataset.kind = kind;
+    if (kind === "fetch") f.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-modals allow-downloads");
+    else f.setAttribute("allow", allowAttr());
+    f.addEventListener("load", () => { t.loading = false; renderTabs(); });
+    content.appendChild(f);
+    t.iframe = f;
+  }
+
+  // Fetch and display: the Worker downloads the page untouched and it is shown in a sandboxed frame
+  async function loadFetch(t, u, fromHistory) {
+    t.internal = null; t.url = u; t.title = hostOf(u); t.loading = true; t.lazy = false; addHist(u, "");
+    if (!fromHistory) { t.fh = (t.fh || []).slice(0, (t.fi === undefined ? -1 : t.fi) + 1); t.fh.push(u); t.fi = t.fh.length - 1; }
+    mkFrame(t, "fetch");
+    refresh();
+    const token = (t.ft = (t.ft || 0) + 1);
+    try {
+      const r = await fetch(baseQ() + encodeURIComponent(u) + "&raw=1");
+      let final = u;
+      try { final = new URL(r.url).searchParams.get("url") || u; } catch {}
+      const type = (r.headers.get("content-type") || "").toLowerCase();
+      if (type.includes("html")) {
+        let html = await r.text();
+        if (token !== t.ft) return;
+        const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        if (m) t.title = m[1].replace(/\s+/g, " ").trim().slice(0, 120);
+        html = html.replace(/<meta[^>]+http-equiv\s*=\s*["']?content-security-policy[^>]*>/gi, "");
+        const inject = '<base href="' + esc(final) + '"><script>' + FETCH_NAV + "<\/script>";
+        html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (x) => x + inject) : inject + html;
+        t.url = final;
+        t.iframe.srcdoc = html;
+      } else {
+        const b = await r.blob();
+        if (token !== t.ft) return;
+        t.url = final;
+        t.iframe.removeAttribute("srcdoc");
+        t.iframe.src = URL.createObjectURL(b);
+      }
+    } catch (err) {
+      if (token === t.ft) t.iframe.srcdoc = '<body style="font:15px system-ui;padding:30px">Could not fetch this page.<br><small>' + esc(err.message) + "</small></body>";
+    }
+    t.loading = false;
+    refresh();
+  }
+  function toggleFetch(t) {
+    t.mode = (t.mode || S.method) === "fetch" ? "proxy" : "fetch";
+    if (t.url) load(t, t.url); else refresh();
   }
 
   function toggleDirect(t) {
@@ -384,6 +447,8 @@
 
   function renderTabs() {
     document.body.classList.toggle("vert", !!S.vertical);
+    document.body.classList.toggle("dock-bottom", S.devdock === "bottom");
+    document.body.classList.toggle("dock-right", S.devdock !== "bottom");
     document.body.classList.toggle("vcol", !!S.vertical && !!S.vcollapsed);
     document.documentElement.style.setProperty("--vw", (S.vwidth || 240) + "px");
     $("#vcollapse").innerHTML = S.vcollapsed ? "&raquo;" : "&laquo;";
@@ -452,6 +517,7 @@
   function updateOmni() {
     if (!active) return;
     $("#framebtn").classList.toggle("on", (active.mode || S.method) === "direct");
+    $("#fetchbtn").classList.toggle("on", (active.mode || S.method) === "fetch");
     if (document.activeElement === omni) return;
     omni.value = active.internal ? (active.internal === "newtab" ? "" : "chrome://" + active.internal) : active.url;
   }
@@ -523,6 +589,7 @@
     if (t.group) it.push({ label: "Remove from group", fn: () => { t.group = null; regroup(); refresh(); } });
     it.push("-",
       { label: (t.mode || S.method) === "direct" ? "Load via proxy" : "Load directly in an iframe", fn: () => toggleDirect(t) },
+      { label: (t.mode || S.method) === "fetch" ? "Load via proxy" : "Fetch and display (sandboxed)", fn: () => toggleFetch(t) },
       "-",
       { label: t.muted ? "Unmute tab" : "Mute tab", fn: () => toggleMute(t) },
       { label: "Close tab", fn: () => closeTab(t) },
@@ -593,7 +660,7 @@
 
   // ---------------- messages from proxied pages ----------------
   const send = (t, msg) => { try { t.iframe.contentWindow.postMessage(Object.assign({ type: "px-dt-cmd" }, msg), "*"); } catch {} };
-  const cfg = () => ({ ws: S.ws, fetch: S.fetch, workers: S.workers, spoof: S.spoof, keys: keyList() });
+  const cfg = () => ({ ws: S.ws, fetch: S.fetch, workers: S.workers, spoof: S.spoof, offline: S.offline, keys: keyList() });
   const pushCfg = () => tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
   const clearAllSites = () => { if (confirm("Clear cookies, storage and IndexedDB for all open sites?")) tabs.forEach((t) => t.iframe && send(t, { cmd: "clearsite" })); };
 
@@ -624,6 +691,7 @@
       case "px-ctx": pageMenu(t, d); break;
       case "px-click": closePopups(); break;
       case "px-key": runKey(d.combo); break;
+      case "px-fetch-nav": if ((t.mode || S.method) === "fetch") go(t, d.url); break;
       case "px-media": {
         const was = JSON.stringify([t.audio, t.rec]);
         t.audio = !!d.audio; t.rec = d.rec;
@@ -648,6 +716,12 @@
   function nav(c) {
     const t = active;
     if (!t || !t.iframe || t.internal) return;
+    if ((t.mode || S.method) === "fetch") {
+      if (c === "reload") loadFetch(t, t.url, true);
+      else if (c === "back" && t.fi > 0) { t.fi--; loadFetch(t, t.fh[t.fi], true); }
+      else if (c === "forward" && t.fh && t.fi < t.fh.length - 1) { t.fi++; loadFetch(t, t.fh[t.fi], true); }
+      return;
+    }
     if (c === "reload") { load(t, t.url); return; }
     try { t.iframe.contentWindow.postMessage({ type: "proxy-cmd", cmd: c }, "*"); } catch {}
   }
@@ -682,7 +756,7 @@
     $$("#devbar [data-p]").forEach((b) => b.classList.toggle("on", b.dataset.p === devPanel));
     const t = active, body = $("#devbody");
     if (!t || t.internal || !t.iframe) { body.innerHTML = '<p class="dim">Open a page to inspect it.</p>'; return; }
-    if ((t.mode || S.method) === "direct") { body.innerHTML = '<p class="dim">This tab is loaded directly in an iframe, so it can\'t be inspected. Switch it back to the proxy.</p>'; return; }
+    if (["direct", "fetch"].includes(t.mode || S.method)) { body.innerHTML = '<p class="dim">This tab is loaded directly in an iframe, so it can\'t be inspected. Switch it back to the proxy.</p>'; return; }
 
     if (devPanel === "console") {
       let list = $("#clist");
@@ -830,7 +904,8 @@
       '<a data-go="s-app">Appearance</a><a data-go="s-search">Search engine</a><a data-go="s-access">Site access</a><a data-go="s-priv">Privacy and security</a><a data-go="s-perm">Site permissions</a><a data-go="s-keys">Keyboard shortcuts</a><a data-go="s-start">On startup</a><a data-go="s-about">About</a></nav><main>' +
       '<section id="s-app"><h2>Appearance</h2><div class="card">' +
         sel("theme", "Theme", [["light", "Light"], ["dark", "Dark"], ["system", "Same as device"]]) +
-        cb("bar", "Show bookmarks bar") + cb("vertical", "Use vertical tabs", "Show tabs in a sidebar on the left") + "</div></section>" +
+        cb("bar", "Show bookmarks bar") + cb("vertical", "Use vertical tabs", "Show tabs in a sidebar on the left") +
+        sel("devdock", "Developer tools position", [["right", "Right side"], ["bottom", "Bottom"]]) + "</div></section>" +
       '<section id="s-search"><h2>Search engine</h2><div class="card">' +
         sel("engine", "Search engine used in the address bar", [["ddg", "DuckDuckGo"], ["bing", "Bing"], ["brave", "Brave Search"], ["custom", "Custom"]]) +
         txt("custom", "Custom search URL", "https://example.com/?q=%s", "Use %s where the search terms go") + "</div></section>" +
@@ -840,14 +915,17 @@
         radio("proxy", "Proxy iframe (recommended)", "The page loads in a frame from your Worker, which rewrites links, scripts and requests") +
         radio("direct", "Direct iframe", "Loads the site straight in a frame, no proxy. Many sites refuse to be framed") +
         radio("window", "New window", "Opens the proxied page in a separate browser window") +
+        radio("fetch", "Fetch and display (sandboxed)", "Downloads the page through the Worker and shows it in an isolated frame. Scripts run without cookies or storage, so logins won't work") +
         cb("fetch", "Rewrite fetch / XHR / beacons", "Sends the page's own network requests through the Worker") +
         cb("ws", "Tunnel WebSockets", "Live connections go through the Worker") +
         cb("workers", "Rewrite Web Workers", "Worker and SharedWorker scripts load through the Worker") +
         cb("spoof", "Spoof site location", "Pages see their real address (like youtube.com) instead of the proxy address") +
+        cb("offline", "Save pages for offline use", "Keeps copies of pages and files you visit so they can open without a connection") +
         '<p><b>How it works:</b> the Worker fetches each page, rewrites its links, styles and scripts, and keeps cookies and storage separate per site. Service workers are turned off inside proxied pages. Sites that check for bots or block data-center addresses (Google search, some video sites) can still refuse to load.</p>' +
       "</div></section>" +
       '<section id="s-priv"><h2>Privacy and security</h2><div class="card">' +
         '<div class="row"><span>Clear site data<small>Cookies, local storage and IndexedDB for every open site</small></span><button class="btn" data-act="clear">Clear</button></div>' +
+        '<div class="row"><span>Clear saved pages<small>Removes offline copies of pages and files</small></span><button class="btn" data-act="clearcache">Clear</button></div>' +
         '<div class="row"><span>Clear browsing history<small>Empties the History page</small></span><button class="btn" data-act="clearhist">Clear</button></div>' +
         '<div class="row"><span>Reset all settings<small>Bookmarks are kept</small></span><button class="btn" data-act="reset">Reset</button></div>' +
         "<p>Cookies and site data for each website are kept in this browser, separately per site. Sites you open through the proxy share one address, so only browse sites you trust while signed in.</p></div></section>" +
@@ -870,9 +948,9 @@
     if (!k) return;
     S[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save(); applySettings();
-    if (k === "vertical") renderTabs();
+    if (k === "vertical" || k === "devdock") renderTabs();
     if (k === "bar") renderMarks();
-    if (k === "ws" || k === "fetch" || k === "workers" || k === "spoof") tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
+    if (k === "ws" || k === "fetch" || k === "workers" || k === "spoof" || k === "offline") tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
     updateOmni();
   });
   $("#page").addEventListener("input", (e) => {
@@ -888,6 +966,7 @@
     if (g) { const s = document.getElementById(g); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const a = e.target.dataset && e.target.dataset.act;
     if (a === "clear") clearAllSites();
+    else if (a === "clearcache") { tabs.forEach((t) => t.iframe && send(t, { cmd: "clearcache" })); toast("Saved pages cleared"); }
     else if (a === "clearhist") { if (confirm("Clear all browsing history?")) { hist = []; saveHist(); toast("History cleared"); } }
     else if (a === "reloadall") { tabs.forEach((t) => t.url && t.iframe && load(t, t.url)); toast("Reloading tabs"); }
     else if (a === "resetkeys") { S.keys = {}; save(); renderPage(); pushCfg(); }
@@ -922,6 +1001,7 @@
   $("#reload").onclick = () => nav("reload");
   $("#star").onclick = toggleMark;
   $("#framebtn").onclick = () => active && toggleDirect(active);
+  $("#fetchbtn").onclick = () => active && toggleFetch(active);
   $("#devbtn").onclick = toggleDev;
   $("#devclose").onclick = toggleDev;
   $("#menubtn").onclick = (e) => { e.stopPropagation(); mainMenu(); };
@@ -935,7 +1015,11 @@
   $("#devgrip").onmousedown = (e) => {
     e.preventDefault();
     content.style.pointerEvents = "none";
-    const move = (ev) => { $("#dev").style.height = Math.max(120, Math.min(innerHeight - 200, innerHeight - ev.clientY)) + "px"; };
+    const move = (ev) => {
+      const r = document.documentElement.style;
+      if (S.devdock === "bottom") r.setProperty("--dh", Math.max(120, Math.min(innerHeight - 200, innerHeight - ev.clientY)) + "px");
+      else r.setProperty("--dw", Math.max(260, Math.min(innerWidth - 300, innerWidth - ev.clientX)) + "px");
+    };
     const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); content.style.pointerEvents = ""; };
     addEventListener("mousemove", move); addEventListener("mouseup", up);
   };
@@ -960,7 +1044,7 @@
   function pip() {
     const t = active;
     if (!t || !t.iframe || t.internal) return toast("Open a page with a video first");
-    if ((t.mode || S.method) === "direct") return toast("Picture in picture needs the proxy mode");
+    if (["direct", "fetch"].includes(t.mode || S.method)) return toast("Picture in picture needs the proxy mode");
     const m = { type: "px-dt-cmd", cmd: "pip" };
     try { t.iframe.contentWindow.postMessage(m, { targetOrigin: "*", includeUserActivation: true }); }
     catch { t.iframe.contentWindow.postMessage(m, "*"); }

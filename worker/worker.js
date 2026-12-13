@@ -25,7 +25,6 @@ const URL_ATTRS = [
   ["script[src],img[src],iframe[src],frame[src],source[src],track[src],audio[src],video[src],embed[src],input[src]", "src"],
   ["video[poster]", "poster"],
   ["object[data]", "data"],
-  ["form[action]", "action"],
   ["button[formaction],input[formaction]", "formaction"],
   ["image[href],use[href]", "href"],
   ["[data-src]", "data-src"],
@@ -35,6 +34,39 @@ const URL_ATTRS = [
 
 // Script injected into every proxied page. Rewrites URLs created at runtime,
 // namespaces storage / cookies per site, and talks to the browser UI.
+// Offline cache for proxied pages and assets. One service worker serves every proxied site.
+const PX_SW = String.raw`
+const PAGES = "px-pages", ASSETS = "px-assets";
+self.addEventListener("install", (e) => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("message", (e) => {
+  if (e.data === "clear") e.waitUntil(caches.delete(PAGES).then(() => caches.delete(ASSETS)));
+});
+async function trim(name, max) {
+  const c = await caches.open(name), keys = await c.keys();
+  for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
+}
+self.addEventListener("fetch", (e) => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== "GET" || r.headers.has("range") || u.origin !== location.origin || u.pathname.indexOf("/__px/") === 0) return;
+  const d = r.destination;
+  if (r.mode === "navigate" || d === "document" || d === "iframe") {
+    // pages: network first, saved copy when offline
+    e.respondWith(fetch(r).then((res) => {
+      const cc = res.headers.get("cache-control") || "";
+      if (res.ok && !/no-store/i.test(cc)) { const copy = res.clone(); caches.open(PAGES).then((c) => c.put(r, copy)).then(() => trim(PAGES, 80)); }
+      return res;
+    }).catch(() => caches.match(r).then((hit) => hit || new Response("You are offline and this page was not saved.", { status: 503, headers: { "Content-Type": "text/plain" } }))));
+  } else if (d === "script" || d === "style" || d === "image" || d === "font") {
+    // files: saved copy first, refreshed in the background
+    e.respondWith(caches.match(r).then((hit) => {
+      const net = fetch(r).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(ASSETS).then((c) => c.put(r, copy)).then(() => trim(ASSETS, 400)); } return res; }).catch(() => hit);
+      return hit || net;
+    }));
+  }
+});
+`;
+
 const SHIM = String.raw`
 (function () {
   var C = window.__PX, ORIGIN = C.origin, HOME = ORIGIN + "/";
@@ -99,6 +131,7 @@ const SHIM = String.raw`
     Object.defineProperty(window, "origin", { get: function () { return FL.origin; }, configurable: true });
   } catch (e) {}
 
+  var realRegP = null;
   // audio + recording indicators, tab mute
   var MUTED = false, mutedByUs = [], streams = [], ctxs = [], lastMedia = "";
   function mediaEls() { return [].slice.call(document.querySelectorAll("audio,video")); }
@@ -265,14 +298,15 @@ const SHIM = String.raw`
     var f = e.target;
     if (!f || f.tagName !== "FORM" || e.defaultPrevented) return;
     var ru;
-    try { ru = new URL(unprox(new URL(f.getAttribute("action") || "", real()).href)); } catch (x) { return; }
+    var hu = f.querySelector('input[name="__pxf"]') ? f.querySelector('input[name="__pxu"]') : null;
+    try { ru = hu ? new URL(hu.value) : new URL(unprox(new URL(f.getAttribute("action") || "", real()).href)); } catch (x) { return; }
     var method = (f.getAttribute("method") || "get").toLowerCase();
     if (method === "get") {
       e.preventDefault();
       var fd;
       try { fd = new FormData(f, e.submitter); } catch (x) { fd = new FormData(f); }
       var p = new URLSearchParams();
-      fd.forEach(function (v, k) { if (typeof v === "string") p.append(k, v); });
+      fd.forEach(function (v, k) { if (hu && (k === "__pxu" || k === "__pxf")) return; if (typeof v === "string") p.append(k, v); });
       ru.search = p.toString();
       location.href = wrap(ru.href);
     } else {
@@ -305,6 +339,7 @@ const SHIM = String.raw`
     // harmless stand-in instead: registering succeeds, but nothing intercepts requests.
     var sw = navigator.serviceWorker;
     if (sw) {
+      try { var realReg = sw.register.bind(sw); realRegP = realReg("/__px/sw.js", { scope: "/" }); realRegP.catch(function () {}); } catch (e) {}
       var fakeReg = { scope: RU.origin + "/", active: null, installing: null, waiting: null,
         unregister: function () { return Promise.resolve(true); }, update: function () { return Promise.resolve(); },
         addEventListener: function () {}, removeEventListener: function () {} };
@@ -479,7 +514,7 @@ const SHIM = String.raw`
   addEventListener("message", function (e) {
     var d = e.data;
     if (e.source !== parent || !d || d.type !== "px-dt-cmd") return;
-    if (d.cmd === "cfg") { for (var k in d.cfg) CFG[k] = d.cfg[k]; }
+    if (d.cmd === "cfg") { for (var k in d.cfg) CFG[k] = d.cfg[k]; if (d.cfg.offline === false && realRegP) realRegP.then(function (r) { r.unregister(); }, function () {}); }
     else if (d.cmd === "dom") dt("dom", { html: document.documentElement.outerHTML.slice(0, 400000) });
     else if (d.cmd === "source") fetch(location.href).then(function (r) { return r.text(); }).then(function (t) { dt("source", { text: t.slice(0, 400000) }); }, function (x) { dt("source", { text: String(x) }); });
     else if (d.cmd === "storage") snapshot();
@@ -487,6 +522,13 @@ const SHIM = String.raw`
       MUTED = !!d.on;
       if (MUTED) applyMute();
       else { mutedByUs.forEach(function (m) { m.muted = false; }); mutedByUs = []; ctxs.forEach(function (c) { try { c.resume(); } catch (e) {} }); }
+    }
+    else if (d.cmd === "offline") {
+      if (!d.on && navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(function () {});
+    }
+    else if (d.cmd === "clearcache") {
+      try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("clear"); } catch (e) {}
+      dt("toast", { t: "Saved pages cleared" });
     }
     else if (d.cmd === "pip") {
       var vs = [].slice.call(document.querySelectorAll("video")).sort(function (a, b) { return b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight; });
@@ -739,6 +781,22 @@ function rewriteHtml(res, base, wrap, shimTag) {
     },
   });
 
+  rw = rw.on("form", {
+    element(el) {
+      const act = el.getAttribute("action");
+      let abs;
+      try { abs = new URL((act || "").trim(), base); } catch { return; }
+      if ((el.getAttribute("method") || "get").toLowerCase() === "get") {
+        // a GET form replaces the query of its action, so the target travels in a hidden field
+        abs.search = ""; abs.hash = "";
+        el.setAttribute("action", "/");
+        el.append('<input type="hidden" name="__pxu" value="' + abs.href.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '"><input type="hidden" name="__pxf" value="1">', { html: true });
+      } else {
+        el.setAttribute("action", wrap(abs.href, base));
+      }
+    },
+  });
+
   for (const [selector, attr] of URL_ATTRS) {
     rw = rw.on(selector, {
       element(el) {
@@ -777,6 +835,20 @@ export default {
     };
 
     let raw = inc.searchParams.get("url");
+    if (!raw && inc.searchParams.has("__pxu")) {
+      // a GET form submitted by the browser: its fields become the target's query
+      try {
+        const t = new URL(inc.searchParams.get("__pxu"));
+        const p = new URLSearchParams(inc.search);
+        p.delete("__pxu"); p.delete("__pxf");
+        t.search = p.toString();
+        raw = t.href;
+      } catch {}
+    }
+    const rawMode = inc.searchParams.get("raw") === "1";
+    if (!raw && inc.pathname === "/__px/sw.js") {
+      return new Response(PX_SW, { headers: { "Content-Type": "application/javascript", "Service-Worker-Allowed": "/", "Cache-Control": "no-cache" } });
+    }
 
     if (!raw) {
       // old-style /https://site/path links
@@ -867,7 +939,7 @@ export default {
 
     // Redirects: keep the browser inside the proxy
     if (res.status >= 300 && res.status < 400 && res.headers.get("Location")) {
-      out.set("Location", wrap(res.headers.get("Location"), base));
+      out.set("Location", wrap(res.headers.get("Location"), base) + (rawMode ? "&raw=1" : ""));
       return new Response(null, { status: res.status, headers: out });
     }
 
@@ -875,6 +947,8 @@ export default {
     const init = { status: res.status, statusText: res.statusText, headers: out };
 
     if (!res.body) return new Response(null, init);
+
+    if (rawMode) return new Response(res.body, init);
 
     if (type.includes("html")) {
       out.append("Set-Cookie", "__px=" + encodeURIComponent(base.origin) + "; Path=/; Secure; SameSite=None; Partitioned");
