@@ -10,3 +10,9 @@ https://khbdwfvd.vercel.app/
 https://ddtfg.vercel.app/
 https://uydgdyu.vercel.app/
 https://546237.vercel.app/
+https://kuvas.354271744.workers.dev/
+https://*-kuvas.354271744.workers.dev/
+https://schoolwork04-github-io.354271744.workers.dev/
+https://*-schoolwork04-github-io.354271744.workers.dev/
+https://webbrowser-7m0x.onrender.com/
+https://kdcuygs.onrender.com/
