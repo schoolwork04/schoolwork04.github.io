@@ -1,0 +1,16 @@
+/* Downloads button and the downloads page */
+#dlbtn{position:relative;width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+#dlbtn.busy{background:var(--blue);color:#fff}
+#dln{position:absolute;bottom:2px;left:4px;right:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);display:none;overflow:hidden}
+#dlbtn.busy #dln{display:block}
+#dln i{display:block;height:100%;background:#fff;width:0}
+.dlrow{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line,rgba(128,128,128,.25))}
+.dlrow:last-child{border-bottom:0}
+.dlrow .ic{font-size:22px;width:32px;text-align:center}
+.dlrow .nm{min-width:0;flex:1}
+.dlrow .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlrow .nm small{display:block;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlrow .bar{height:4px;border-radius:2px;background:rgba(128,128,128,.3);margin-top:6px;overflow:hidden}
+.dlrow .bar i{display:block;height:100%;background:var(--blue);width:0}
+.dlrow .bad{color:#d93025}
+.dlrow .acts{display:flex;gap:6px}

@@ -1,0 +1,5 @@
+/* Mobile site frame and button */
+#content>iframe.mob{left:50%;width:412px;max-width:100%;transform:translateX(-50%);box-shadow:0 0 0 1px rgba(128,128,128,.4),0 4px 24px rgba(0,0,0,.25)}
+#content.mobbg{background:rgba(128,128,128,.18)}
+#uabtn{width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+#uabtn.on{background:var(--blue);color:#fff}

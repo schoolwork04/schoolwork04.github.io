@@ -1,0 +1,9 @@
+/* Right-click menus, tab search and toast */
+#ctx,#tsearch{position:fixed;z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:6px 0;min-width:200px;max-width:340px}
+.mi{padding:7px 18px;cursor:default;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi:hover{background:var(--hover)}
+.sep{height:1px;background:var(--line);margin:5px 0}
+#tsearch{width:340px;padding:8px}
+#tsearch input{width:100%;margin-bottom:6px}
+.sh{color:var(--muted);font-size:11px;padding:6px 10px 2px;text-transform:uppercase}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 18px;border-radius:8px;z-index:2000}

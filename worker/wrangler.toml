@@ -1,5 +1,11 @@
 name = "proxy"
-main = "worker.js"
+main = "src/index.js"
 compatibility_date = "2026-12-06"
 # lets this Worker call other Workers on your account (fixes Cloudflare error 1042)
 compatibility_flags = ["global_fetch_strictly_public"]
+
+# the page shim and the offline service worker are plain text files, not bundled code
+[[rules]]
+type = "Text"
+globs = ["**/*.shim.js", "**/*.sw.js"]
+fallthrough = true

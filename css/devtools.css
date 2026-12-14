@@ -1,0 +1,15 @@
+/* Developer tools panel */
+#dev{position:relative;display:flex;flex-direction:column;background:var(--panel);flex:none}
+#devbar{display:flex;gap:2px;padding:0 6px;border-bottom:1px solid var(--line);flex:none;align-items:center}
+#devbar .t{width:auto;height:30px;border-radius:0;padding:0 12px;color:var(--text)}
+#devbar .t.on{border-bottom:2px solid var(--blue);color:var(--blue)}
+#devbar .sp{flex:1}
+#devbody{flex:1;overflow:auto;font:12px ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;min-height:0}
+#devbody pre{margin:0;padding:8px;white-space:pre-wrap;word-break:break-all}
+#clist{flex:1;overflow:auto}
+.log{padding:3px 8px;border-bottom:1px solid var(--line);white-space:pre-wrap;word-break:break-all}
+.log.error{background:rgba(217,48,37,.12);color:#d93025}
+.log.warn{background:rgba(249,171,0,.14)}
+.log.input{color:var(--muted)}
+.log.result{color:var(--blue)}
+#cin{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;font:12px ui-monospace,Menlo,Consolas,monospace;padding:8px;flex:none}

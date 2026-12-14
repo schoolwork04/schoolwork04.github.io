@@ -1,0 +1,27 @@
+/* Built-in pages: settings, history, new tab and favicons */
+.sbar{display:flex;gap:16px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--tool);z-index:2}
+.sbar b{font-size:20px;font-weight:400}
+.sbar input{flex:1;max-width:560px;border-radius:20px;padding:8px 16px}
+.sw{display:flex;max-width:1000px;margin:0 auto}
+.sw nav{width:220px;padding:16px 0;flex:none;position:sticky;top:64px;align-self:flex-start}
+.sw nav a{display:block;padding:10px 24px;color:var(--text);text-decoration:none;border-radius:0 24px 24px 0;cursor:pointer}
+.sw nav a:hover{background:var(--hover)}
+.sw main{flex:1;padding:8px 24px 60px;min-width:0}
+.sw h2{font-size:15px;font-weight:500;margin:24px 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--text)}
+.row:last-child{border:0}
+.row small{display:block;color:var(--muted);margin-top:2px}
+.row input.tx{width:280px}
+.card p{margin:0;padding:12px 18px;color:var(--muted);line-height:1.5}
+.card p b{color:var(--text)}
+.ntp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;height:100%;padding:20px}
+.ntp h1{font-size:44px;font-weight:400;margin:0}
+.ntp input{width:min(560px,86vw);height:46px;border-radius:23px;padding:0 22px;font-size:16px}
+.tiles{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:640px}
+.tile{width:100px;height:auto;padding:12px 6px;border-radius:12px;flex-direction:column;color:var(--text)}
+.fi{width:16px;height:16px;border-radius:3px;flex:none;object-fit:contain;display:inline-block;text-align:center}
+.mk .fi{vertical-align:-3px;margin-right:6px}
+.tile i .fi{width:28px;height:28px}
+.kbtn{width:auto;border-radius:6px;padding:0 12px;height:28px;background:var(--omni);color:var(--text);border:1px solid var(--line);min-width:110px}
+.tile i{width:44px;height:44px;border-radius:50%;background:var(--omni);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;margin-bottom:8px}

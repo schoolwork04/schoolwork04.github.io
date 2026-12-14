@@ -1,0 +1,5 @@
+/* Ad blocker shield button */
+#abbtn{position:relative;width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+#abbtn.on{background:#188038;color:#fff}
+#abn{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;border-radius:8px;background:#d93025;color:#fff;font-size:10px;line-height:15px;text-align:center;padding:0 3px;display:none}
+#abbtn.on #abn.has{display:block}
