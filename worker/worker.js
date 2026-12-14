@@ -248,6 +248,71 @@ const SHIM = String.raw`
     }
   }, true);
 
+
+  // ---- browser extensions: content scripts and styles, with a small chrome.* stand-in ----
+  function extStore(id) {
+    var P = "__pxext:" + id + ":";
+    function ls() { return window.localStorage; }
+    function keys(k) {
+      var a = [], i, n;
+      if (k == null) { for (i = 0; i < ls().length; i++) { n = ls().key(i); if (n.indexOf(P) === 0) a.push(n.slice(P.length)); } return a; }
+      if (typeof k === "string") return [k];
+      return Array.isArray(k) ? k : Object.keys(k);
+    }
+    function done(cb, v) { if (typeof cb === "function") { setTimeout(function () { cb(v); }, 0); return undefined; } return Promise.resolve(v); }
+    return {
+      get: function (k, cb) {
+        if (typeof k === "function") { cb = k; k = null; }
+        var o = {}, d = k && typeof k === "object" && !Array.isArray(k) ? k : {};
+        keys(k).forEach(function (n) {
+          var v = ls().getItem(P + n);
+          if (v !== null) { try { o[n] = JSON.parse(v); } catch (e) {} } else if (n in d) o[n] = d[n];
+        });
+        return done(cb, o);
+      },
+      set: function (o, cb) { for (var n in o) ls().setItem(P + n, JSON.stringify(o[n])); return done(cb); },
+      remove: function (k, cb) { keys(k).forEach(function (n) { ls().removeItem(P + n); }); return done(cb); },
+      clear: function (cb) { keys(null).forEach(function (n) { ls().removeItem(P + n); }); return done(cb); }
+    };
+  }
+  function mkChrome(x) {
+    var ev = function () { return { addListener: function () {}, removeListener: function () {}, hasListener: function () { return false; } }; };
+    var url = function (p) { return ORIGIN + "/__px/ext/" + x.id + "/" + String(p || "").replace(/^\//, ""); };
+    var st = extStore(x.id);
+    return {
+      runtime: {
+        id: x.id, lastError: null, getURL: url, getManifest: function () { return x.manifest; },
+        sendMessage: function () { var cb = arguments[arguments.length - 1]; if (typeof cb === "function") setTimeout(function () { cb(); }, 0); return Promise.resolve(); },
+        connect: function () { return { postMessage: function () {}, disconnect: function () {}, onMessage: ev(), onDisconnect: ev() }; },
+        onMessage: ev(), onConnect: ev(), onInstalled: ev(), onStartup: ev()
+      },
+      extension: { getURL: url },
+      storage: { local: st, sync: st, session: st, onChanged: ev() },
+      i18n: {
+        getMessage: function (k) { var m = x.msgs && (x.msgs[k] || x.msgs[String(k).toLowerCase()]); return m ? String(m.message || "") : ""; },
+        getUILanguage: function () { return navigator.language || "en"; }
+      },
+      tabs: { query: function (q, cb) { return done0(cb, []); }, sendMessage: function () { return Promise.resolve(); } }
+    };
+  }
+  function done0(cb, v) { if (typeof cb === "function") { setTimeout(function () { cb(v); }, 0); return undefined; } return Promise.resolve(v); }
+  function runExt(list) {
+    (list || []).forEach(function (x) {
+      (x.css || []).forEach(function (c) {
+        var el = document.createElement("style"); el.textContent = c;
+        (document.head || document.documentElement).appendChild(el);
+      });
+      var run = function () {
+        var chr = mkChrome(x);
+        (x.js || []).forEach(function (code) {
+          try { (new Function("chrome", "browser", code)).call(window, chr, chr); }
+          catch (e) { dt("console", { l: "error", t: "[" + x.name + "] " + (e && e.message || e) }); }
+        });
+      };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+    });
+  }
+
   // fetch / XHR / window.open
   var of = window.fetch;
   if (of) window.fetch = function (input, init) {
@@ -618,7 +683,8 @@ const SHIM = String.raw`
   addEventListener("message", function (e) {
     var d = e.data;
     if (e.source !== parent || !d || d.type !== "px-dt-cmd") return;
-    if (d.cmd === "cfg") { for (var k in d.cfg) CFG[k] = d.cfg[k]; if ("ab" in d.cfg) abCSS(!!CFG.ab); if (d.cfg.offline === false && realRegP) realRegP.then(function (r) { r.unregister(); }, function () {}); }
+    if (d.cmd === "ext") runExt(d.list);
+    else if (d.cmd === "cfg") { for (var k in d.cfg) CFG[k] = d.cfg[k]; if ("ab" in d.cfg) abCSS(!!CFG.ab); if (d.cfg.offline === false && realRegP) realRegP.then(function (r) { r.unregister(); }, function () {}); }
     else if (d.cmd === "dom") dt("dom", { html: document.documentElement.outerHTML.slice(0, 400000) });
     else if (d.cmd === "source") fetch(location.href).then(function (r) { return r.text(); }).then(function (t) { dt("source", { text: t.slice(0, 400000) }); }, function (x) { dt("source", { text: String(x) }); });
     else if (d.cmd === "storage") snapshot();
@@ -672,7 +738,7 @@ const SHIM = String.raw`
     var c = combo(e);
     if (c && CFG.keys && CFG.keys.indexOf(c) >= 0) { e.preventDefault(); toParent({ type: "px-key", combo: c }); }
   }, true);
-  toParent({ type: "px-hello" });
+  toParent({ type: "px-hello", url: C.real });
 })();
 `;
 
@@ -970,6 +1036,20 @@ export default {
     const ab = abF;
     if (!raw && inc.pathname === "/__px/sw.js") {
       return new Response(PX_SW, { headers: { "Content-Type": "application/javascript", "Service-Worker-Allowed": "/", "Cache-Control": "no-cache" } });
+    }
+
+    if (!raw && inc.pathname === "/__px/crx") {
+      // extension package from the Chrome Web Store or Microsoft Edge Add-ons
+      const cors = { "Access-Control-Allow-Origin": "*" };
+      const id = inc.searchParams.get("id") || "";
+      if (!/^[a-p]{32}$/.test(id)) return new Response("Bad extension id", { status: 400, headers: cors });
+      const x = encodeURIComponent("id=" + id + "&installsource=ondemand&uc");
+      const src = inc.searchParams.get("s") === "edge"
+        ? "https://edge.microsoft.com/extensionwebstorebase/v1/crx?response=redirect&prodversion=140.0.0.0&x=" + x
+        : "https://clients2.google.com/service/update2/crx?response=redirect&prodversion=140.0.0.0&acceptformat=crx2,crx3&x=" + x;
+      const r = await fetch(src, { headers: { "User-Agent": UA }, redirect: "follow" });
+      if (!r.ok) return new Response("The store returned " + r.status, { status: 502, headers: cors });
+      return new Response(r.body, { headers: Object.assign({ "Content-Type": "application/x-chrome-extension" }, cors) });
     }
 
     if (!raw) {
