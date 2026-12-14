@@ -19,3 +19,9 @@ https://kdcuygs.onrender.com/
 https://webbrowser.statichost.page/
 https://raw.githack.com/schoolwork04/schoolwork04.github.io/main/index.html
 https://raw.githack.com/eymc-goup/kuvas/main/index.html
+https://htmlpreview.github.io/?https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html
+https://htmlpreview.github.io/?url=https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html
+https://preview.evotec.xyz/?url=https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html
+https://htmlpreview.github.io/?https://github.com/eymc-group/kuvas/blob/main/index.html
+https://html-preview.github.io/?url=https://github.com/eymc-group/kuvas/blob/main/index.html
+https://preview.evotec.xyz/?url=https://github.com/eymc-group/kuvas/blob/main/index.html
