@@ -9,6 +9,8 @@
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+const UA_MOBILE =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
 
 const SKIP = /^\s*(data:|blob:|javascript:|mailto:|tel:|about:|#)/i;
 
@@ -110,7 +112,7 @@ const SHIM = String.raw`
     try {
       if (u.indexOf(ORIGIN + "/") === 0) u = u.slice(ORIGIN.length);
       var abs = new URL(u, real()).href, i = abs.indexOf("#");
-      return HOME + "?url=" + encodeURIComponent(i < 0 ? abs : abs.slice(0, i)) + (i < 0 ? "" : abs.slice(i));
+      return HOME + "?url=" + encodeURIComponent(i < 0 ? abs : abs.slice(0, i)) + (CFG.ab ? "&ab=1" : "") + (C.ua ? "&ua=m" : "") + (i < 0 ? "" : abs.slice(i));
     } catch (e) { return u; }
   }
   function toParent(msg) { try { if (parent !== window) parent.postMessage(msg, "*"); } catch (e) {} }
@@ -151,6 +153,14 @@ const SHIM = String.raw`
       ms[i].remove();
     }
   }
+  // mobile site: the page also sees a phone (user agent, touch points)
+  if (C.ua) try {
+    var MUA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
+    var nv = function (k, v) { try { Object.defineProperty(Navigator.prototype, k, { get: function () { return v; }, configurable: true }); } catch (e) {} };
+    nv("userAgent", MUA); nv("appVersion", MUA.slice(8)); nv("platform", "Linux armv81"); nv("maxTouchPoints", 5);
+    nv("userAgentData", { mobile: true, platform: "Android", brands: [{ brand: "Chromium", version: "140" }, { brand: "Google Chrome", version: "140" }],
+      getHighEntropyValues: function () { return Promise.resolve({ mobile: true, platform: "Android", platformVersion: "14.0.0", model: "Pixel 8" }); } });
+  } catch (e) {}
   document.addEventListener("DOMContentLoaded", abMeta);
   addEventListener("load", abMeta);
 
@@ -678,9 +688,9 @@ function fixSlashes(s) {
 }
 
 // proxied form of an absolute URL: ORIGIN/?url=<encoded>#hash
-function prox(origin, abs) {
+function prox(origin, abs, suf) {
   const i = abs.indexOf("#");
-  return origin + "/?url=" + encodeURIComponent(i < 0 ? abs : abs.slice(0, i)) + (i < 0 ? "" : abs.slice(i));
+  return origin + "/?url=" + encodeURIComponent(i < 0 ? abs : abs.slice(0, i)) + (suf || "") + (i < 0 ? "" : abs.slice(i));
 }
 
 // Cookie jar: upstream cookies are stored in the browser as px!<domain>!<hex name>
@@ -933,10 +943,13 @@ export default {
       });
     }
 
+    // the ad blocker and mobile-site flags travel with every link so they survive navigation
+    const abF = inc.searchParams.get("ab") === "1", mob = inc.searchParams.get("ua") === "m";
+    const SUF = (abF ? "&ab=1" : "") + (mob ? "&ua=m" : "");
     const wrap = (u, b) => {
       try {
         if (!u || SKIP.test(u)) return u;
-        return prox(origin, new URL(u.trim(), b).href);
+        return prox(origin, new URL(u.trim(), b).href, SUF);
       } catch {
         return u;
       }
@@ -954,7 +967,7 @@ export default {
       } catch {}
     }
     const rawMode = inc.searchParams.get("raw") === "1";
-    const ab = inc.searchParams.get("ab") === "1";
+    const ab = abF;
     if (!raw && inc.pathname === "/__px/sw.js") {
       return new Response(PX_SW, { headers: { "Content-Type": "application/javascript", "Service-Worker-Allowed": "/", "Cache-Control": "no-cache" } });
     }
@@ -995,14 +1008,14 @@ export default {
     if ((request.headers.get("Upgrade") || "").toLowerCase() === "websocket") {
       const h = new Headers(request.headers);
       h.set("Origin", base.origin);
-      h.set("User-Agent", UA);
+      h.set("User-Agent", mob ? UA_MOBILE : UA);
       return fetch(base.href, { headers: h });
     }
 
     const headers = new Headers();
     const BLOCK = /^(host|origin|referer|cookie|user-agent|accept-encoding|connection|content-length|cf-|x-forwarded-|x-real-ip|sec-)/i;
     for (const [k, v] of request.headers) if (!BLOCK.test(k)) headers.set(k, v);
-    headers.set("User-Agent", UA);
+    headers.set("User-Agent", mob ? UA_MOBILE : UA);
     const pageUrl = pageOf(request, origin);
     headers.set("Referer", pageUrl ? pageUrl.href : base.origin + "/");
     if (!headers.has("Accept-Language")) headers.set("Accept-Language", "en-US,en;q=0.9");
@@ -1013,8 +1026,8 @@ export default {
     const cookieHdr = [jar, base.hostname.endsWith("youtube.com") && !/SOCS=/.test(jar) ? "SOCS=CAI; CONSENT=YES+1" : ""].filter(Boolean).join("; ");
     if (cookieHdr) headers.set("Cookie", cookieHdr);
     headers.set("Sec-CH-UA", '"Chromium";v="140", "Not=A?Brand";v="24", "Google Chrome";v="140"');
-    headers.set("Sec-CH-UA-Mobile", "?0");
-    headers.set("Sec-CH-UA-Platform", '"Windows"');
+    headers.set("Sec-CH-UA-Mobile", mob ? "?1" : "?0");
+    headers.set("Sec-CH-UA-Platform", mob ? '"Android"' : '"Windows"');
     const hasBody = request.method !== "GET" && request.method !== "HEAD";
     const reqOrigin = request.headers.get("Origin");
     if (hasBody || (reqOrigin && reqOrigin !== "null")) headers.set("Origin", pageUrl ? pageUrl.origin : base.origin);
@@ -1052,7 +1065,7 @@ export default {
 
     // Redirects: keep the browser inside the proxy
     if (res.status >= 300 && res.status < 400 && res.headers.get("Location")) {
-      out.set("Location", wrap(res.headers.get("Location"), base) + (rawMode ? "&raw=1" : "") + (ab ? "&ab=1" : ""));
+      out.set("Location", wrap(res.headers.get("Location"), base) + (rawMode ? "&raw=1" : ""));
       return new Response(null, { status: res.status, headers: out });
     }
 
@@ -1067,7 +1080,7 @@ export default {
       out.append("Set-Cookie", "__px=" + encodeURIComponent(base.origin) + "; Path=/; Secure; SameSite=None; Partitioned");
       const shimTag =
         "<script>window.__PX=" +
-        JSON.stringify({ origin, real: base.href, ab: ab ? 1 : 0, ads: AD_HOSTS, trk: TRK_HOSTS }).replace(/</g, "\\u003c") +
+        JSON.stringify({ origin, real: base.href, ab: ab ? 1 : 0, ua: mob ? "m" : "", ads: AD_HOSTS, trk: TRK_HOSTS }).replace(/</g, "\\u003c") +
         ";" + SHIM + "</script>";
       return rewriteHtml(new Response(res.body, init), base, wrap, shimTag, ab);
     }

@@ -95,6 +95,10 @@
   #abn{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;border-radius:8px;background:#d93025;color:#fff;font-size:10px;line-height:15px;text-align:center;padding:0 3px;display:none}
   #abbtn.on #abn.has{display:block}
   #content>iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+  #content>iframe.mob{left:50%;width:412px;max-width:100%;transform:translateX(-50%);box-shadow:0 0 0 1px rgba(128,128,128,.4),0 4px 24px rgba(0,0,0,.25)}
+  #content.mobbg{background:rgba(128,128,128,.18)}
+  #uabtn{width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+  #uabtn.on{background:var(--blue);color:#fff}
   #page{position:absolute;inset:0;overflow:auto;background:var(--tool)}
 
   #ctx,#tsearch{position:fixed;z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:6px 0;min-width:200px;max-width:340px}
@@ -186,6 +190,9 @@
       <button id="framebtn" title="Load this tab directly in an iframe (no proxy)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="9" width="10" height="7" rx="1"/></svg>
       </button>
+      <button id="uabtn" title="Request mobile site">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>
+      </button>
       <button id="dlbtn" title="Downloads (Ctrl+J)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span id="dln"></span>
       </button>
@@ -231,7 +238,7 @@
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   // ---------------- settings / data ----------------
-  const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", devdock: "right", offline: true, restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, adblock: true, home: "" };
+  const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", devdock: "right", offline: true, restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, adblock: true, ua: "d", home: "" };
   let S = Object.assign({}, DEF, jget("wb_settings", {}));
   let marks = jget("wb_marks", []);
   const save = () => jset("wb_settings", S);
@@ -252,12 +259,14 @@
   const PQ = built(BUILD.url, FALLBACK + "?url=");
   const withHttps = (x) => (/^https?:\/\//i.test(x) ? x : "https://" + x);
   const sha256 = async (x) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(x)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  function proxied(u) {
+  function proxied(u, t) {
+    const x = (S.adblock ? "&ab=1" : "") + ((t && t.ua || S.ua) === "m" ? "&ua=m" : "");
+    if (S.fmt === "path" && !S.proxy) return withHttps(PP).replace(/\/*$/, "/") + u;
     if (S.proxy) {
       const b = withHttps(S.proxy).replace(/\/+$/, "") + "/";
-      return S.fmt === "path" ? b + u : b + "?url=" + encodeURIComponent(u) + (S.adblock ? "&ab=1" : "");
+      return S.fmt === "path" ? b + u : b + "?url=" + encodeURIComponent(u) + x;
     }
-    return S.fmt === "path" ? withHttps(PP).replace(/\/*$/, "/") + u : withHttps(PQ) + encodeURIComponent(u) + (S.adblock ? "&ab=1" : "");
+    return withHttps(PQ) + encodeURIComponent(u) + x;
   }
   async function fingerprint() {
     const a = await sha256(PQ), b = await sha256(PP);
@@ -347,6 +356,15 @@
     load(t, u);
   }
 
+  // ---- mobile / desktop site ----
+  const uaOf = (t) => (t && t.ua) || S.ua;
+  function toggleUA(t) {
+    if (!t) return;
+    t.ua = uaOf(t) === "m" ? "d" : "m";
+    toast(t.ua === "m" ? "Requesting the mobile site" : "Requesting the desktop site");
+    if (t.url && !t.internal && (t.mode || S.method) === "proxy") load(t, t.url);
+    refresh(); saveTabs();
+  }
   // ---- downloads ----
   // Files are fetched through the Worker (raw mode) with progress, then saved from memory.
   let DL = jget("wb_dl", []).map((d) => (d.state === "progress" ? Object.assign(d, { state: "failed", err: "Interrupted" }) : d));
@@ -478,7 +496,7 @@
     addHist(u, "");
     mkFrame(t, "proxy");
     t.iframe.removeAttribute("srcdoc");
-    t.iframe.src = mode === "direct" ? u : proxied(u);
+    t.iframe.src = mode === "direct" ? u : proxied(u, t);
     clearTimeout(t.to);
     t.to = setTimeout(() => { t.loading = false; renderTabs(); }, 20000);
     refresh();
@@ -586,7 +604,8 @@
   }
 
   function showFrames() {
-    tabs.forEach((t) => { if (t.iframe) t.iframe.style.display = t === active && !t.internal ? "block" : "none"; });
+    tabs.forEach((t) => { if (t.iframe) { t.iframe.style.display = t === active && !t.internal ? "block" : "none"; t.iframe.classList.toggle("mob", uaOf(t) === "m" && (t.mode || S.method) === "proxy"); } });
+    content.classList.toggle("mobbg", !!active && !active.internal && uaOf(active) === "m" && (active.mode || S.method) === "proxy");
   }
 
   function renderTabs() {
@@ -663,6 +682,8 @@
     $("#framebtn").classList.toggle("on", (active.mode || S.method) === "direct");
     $("#fetchbtn").classList.toggle("on", (active.mode || S.method) === "fetch");
     abUI();
+    $("#uabtn").classList.toggle("on", uaOf(active) === "m");
+    $("#uabtn").title = uaOf(active) === "m" ? "Mobile site (click for desktop site)" : "Request mobile site";
     if (document.activeElement === omni) return;
     omni.value = active.internal ? (active.internal === "newtab" ? "" : "chrome://" + active.internal) : active.url;
   }
@@ -793,6 +814,7 @@
       { label: (S.vertical ? "Use horizontal tabs" : "Use vertical tabs"), fn: () => { S.vertical = !S.vertical; save(); refresh(); } },
       { label: "Search tabs", fn: () => openTabSearch($("#menubtn")) },
       "-",
+      { label: uaOf(active) === "m" ? "Request desktop site" : "Request mobile site", fn: () => toggleUA(active) },
       { label: "Load this tab directly in an iframe", fn: () => active && toggleDirect(active) },
       { label: "Picture in picture", fn: pip },
       { label: "History", fn: () => go(active || newTab(), "chrome://history") },
@@ -889,6 +911,7 @@
     if (d.sel) it.push({ label: "Copy", fn: () => copy(d.sel) }, "-");
     it.push(
       { label: isMarked(t.url) ? "Remove bookmark" : "Bookmark this page", fn: toggleMark },
+      { label: uaOf(t) === "m" ? "Request desktop site" : "Request mobile site", fn: () => toggleUA(t) },
       { label: "Picture in picture", fn: pip },
       { label: "View page source", fn: () => openDev("sources") },
       { label: "Inspect", fn: () => openDev("elements") });
@@ -1055,7 +1078,8 @@
       '<section id="s-app"><h2>Appearance</h2><div class="card">' +
         sel("theme", "Theme", [["light", "Light"], ["dark", "Dark"], ["system", "Same as device"]]) +
         cb("bar", "Show bookmarks bar") + cb("vertical", "Use vertical tabs", "Show tabs in a sidebar on the left") +
-        sel("devdock", "Developer tools position", [["right", "Right side"], ["bottom", "Bottom"]]) + "</div></section>" +
+        sel("devdock", "Developer tools position", [["right", "Right side"], ["bottom", "Bottom"]]) +
+        sel("ua", "Default site version", [["d", "Desktop site"], ["m", "Mobile site"]]) + "</div></section>" +
       '<section id="s-search"><h2>Search engine</h2><div class="card">' +
         sel("engine", "Search engine used in the address bar", [["ddg", "DuckDuckGo"], ["bing", "Bing"], ["brave", "Brave Search"], ["custom", "Custom"]]) +
         txt("custom", "Custom search URL", "https://example.com/?q=%s", "Use %s where the search terms go") + "</div></section>" +
@@ -1101,6 +1125,7 @@
     S[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save(); applySettings();
     if (k === "adblock") { setAdblock(S.adblock); return; }
+    if (k === "ua") { refresh(); toast("Applies to pages you load next"); }
     if (k === "vertical" || k === "devdock") renderTabs();
     if (k === "bar") renderMarks();
     if (k === "ws" || k === "fetch" || k === "workers" || k === "spoof" || k === "offline") tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
@@ -1157,6 +1182,7 @@
   $("#framebtn").onclick = () => active && toggleDirect(active);
   $("#fetchbtn").onclick = () => active && toggleFetch(active);
   $("#abbtn").onclick = () => setAdblock(!S.adblock);
+  $("#uabtn").onclick = () => toggleUA(active);
   $("#dlbtn").onclick = () => go(active || newTab(), "chrome://downloads");
   $("#devbtn").onclick = toggleDev;
   $("#devclose").onclick = toggleDev;
@@ -1266,14 +1292,14 @@
 
   applySettings();
   function saveTabs() {
-    jset("wb_tabs", { a: tabs.indexOf(active), g: groups, t: tabs.map((t) => ({ u: t.url, ti: t.title, g: t.group, m: t.mode, i: t.internal })) });
+    jset("wb_tabs", { a: tabs.indexOf(active), g: groups, t: tabs.map((t) => ({ u: t.url, ti: t.title, g: t.group, m: t.mode, i: t.internal, ua: t.ua })) });
   }
   function restore() {
     const d = S.restore ? jget("wb_tabs", null) : null;
     if (!d || !Array.isArray(d.t) || !d.t.length) return false;
     groups = Array.isArray(d.g) ? d.g : [];
     gid = Math.max(1, ...groups.map((g) => g.id + 1));
-    d.t.forEach((x) => tabs.push({ id: nid++, url: x.u || "", title: x.ti || "", loading: false, iframe: null, internal: x.u ? null : x.i || "newtab", group: x.g || null, mode: x.m || null, logs: [], net: [], dom: "", source: "", stor: null, lazy: !!x.u }));
+    d.t.forEach((x) => tabs.push({ id: nid++, url: x.u || "", title: x.ti || "", loading: false, iframe: null, internal: x.u ? null : x.i || "newtab", group: x.g || null, mode: x.m || null, ua: x.ua || null, logs: [], net: [], dom: "", source: "", stor: null, lazy: !!x.u }));
     active = tabs[Math.min(Math.max(d.a, 0), tabs.length - 1)];
     regroup();
     if (active.lazy) { active.lazy = false; load(active, active.url); } else refresh();
