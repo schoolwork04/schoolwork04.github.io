@@ -221,6 +221,23 @@ const SHIM = String.raw`
     if (k !== lastMedia) { lastMedia = k; toParent({ type: "px-media", audio: a, rec: r }); }
   }, 700);
 
+  // links that are files (download attribute or a typical file type) are handed to the browser's Downloads
+  addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a || parent === window) return;
+    var h = a.getAttribute("href") || "";
+    if (SKIP.test(h) && h.indexOf("blob:") !== 0) return;
+    if (h.indexOf("blob:") === 0 || h.indexOf("data:") === 0) return;
+    var u;
+    try { u = new URL(unprox(a.href), real()); } catch (x) { return; }
+    var file = /\.(zip|rar|7z|tar|gz|tgz|bz2|xz|exe|msi|dmg|pkg|deb|rpm|apk|ipa|iso|img|bin|jar|crx|xpi|torrent)$/i.test(u.pathname);
+    if (a.hasAttribute("download") || file) {
+      e.preventDefault(); e.stopPropagation();
+      toParent({ type: "px-download", url: u.href, name: a.getAttribute("download") || "" });
+    }
+  }, true);
+
   // fetch / XHR / window.open
   var of = window.fetch;
   if (of) window.fetch = function (input, init) {
@@ -1028,6 +1045,7 @@ export default {
     const out = new Headers(res.headers);
     for (const h of DROP) out.delete(h);
     out.set("Access-Control-Allow-Origin", "*");
+    out.set("Access-Control-Expose-Headers", "Content-Disposition, Content-Length, Content-Type, Content-Range");
     out.set("Access-Control-Expose-Headers", "*");
     out.set("Referrer-Policy", "same-origin");
     jarSet(res, base.hostname, out);
