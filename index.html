@@ -75,6 +75,10 @@
   #devgrip:hover{background:var(--blue);opacity:.4}
   #fetchbtn{width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
   #fetchbtn.on{background:var(--blue);color:#fff}
+  #abbtn{position:relative;width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+  #abbtn.on{background:#188038;color:#fff}
+  #abn{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;border-radius:8px;background:#d93025;color:#fff;font-size:10px;line-height:15px;text-align:center;padding:0 3px;display:none}
+  #abbtn.on #abn.has{display:block}
   #content>iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
   #page{position:absolute;inset:0;overflow:auto;background:var(--tool)}
 
@@ -167,6 +171,9 @@
       <button id="framebtn" title="Load this tab directly in an iframe (no proxy)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="9" width="10" height="7" rx="1"/></svg>
       </button>
+      <button id="abbtn" title="Ad blocker">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span id="abn"></span>
+      </button>
       <button id="fetchbtn" title="Fetch and display: download the page and show it in an isolated frame">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
       </button>
@@ -206,7 +213,7 @@
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   // ---------------- settings / data ----------------
-  const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", devdock: "right", offline: true, restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, home: "" };
+  const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", devdock: "right", offline: true, restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, adblock: true, home: "" };
   let S = Object.assign({}, DEF, jget("wb_settings", {}));
   let marks = jget("wb_marks", []);
   const save = () => jset("wb_settings", S);
@@ -230,9 +237,9 @@
   function proxied(u) {
     if (S.proxy) {
       const b = withHttps(S.proxy).replace(/\/+$/, "") + "/";
-      return S.fmt === "path" ? b + u : b + "?url=" + encodeURIComponent(u);
+      return S.fmt === "path" ? b + u : b + "?url=" + encodeURIComponent(u) + (S.adblock ? "&ab=1" : "");
     }
-    return S.fmt === "path" ? withHttps(PP).replace(/\/*$/, "/") + u : withHttps(PQ) + encodeURIComponent(u);
+    return S.fmt === "path" ? withHttps(PP).replace(/\/*$/, "/") + u : withHttps(PQ) + encodeURIComponent(u) + (S.adblock ? "&ab=1" : "");
   }
   async function fingerprint() {
     const a = await sha256(PQ), b = await sha256(PP);
@@ -322,6 +329,31 @@
     load(t, u);
   }
 
+  // ---- ad blocker stats ----
+  let ABS = Object.assign({ blockedRequests: 0, blockedScripts: 0, blockedImages: 0, blockedFrames: 0, blockedTrackers: 0 }, jget("wb_abstats", {}));
+  function abNote(t, d) {
+    ABS.blockedRequests++;
+    if (d.t === "script") ABS.blockedScripts++;
+    else if (d.t === "image") ABS.blockedImages++;
+    else if (d.t === "frame") ABS.blockedFrames++;
+    if (d.k === "trk") ABS.blockedTrackers++;
+    t.abn = (t.abn || 0) + 1;
+    clearTimeout(abNote.t); abNote.t = setTimeout(() => jset("wb_abstats", ABS), 800);
+    if (t === active) abUI();
+  }
+  function abUI() {
+    const b = $("#abbtn"); if (!b) return;
+    b.classList.toggle("on", !!S.adblock);
+    const n = (active && active.abn) || 0, c = $("#abn");
+    c.textContent = n > 99 ? "99+" : n; c.classList.toggle("has", n > 0);
+    b.title = S.adblock ? "Ad blocker on - " + n + " blocked on this page, " + ABS.blockedRequests + " in total. Click to turn off" : "Ad blocker off. Click to turn on";
+  }
+  function setAdblock(on) {
+    S.adblock = on; save(); abUI(); pushCfg();
+    if (active && active.url && !active.internal && (active.mode || S.method) === "proxy") load(active, active.url);
+    if (active && active.internal === "settings") renderPage();
+    toast(on ? "Ad blocker on" : "Ad blocker off");
+  }
   function load(t, u) {
     const mode = t.mode || S.method;
     if (mode === "window") {
@@ -330,7 +362,7 @@
     }
     if (mode === "fetch") { loadFetch(t, u); return; }
     t.internal = null; t.url = u; t.title = mode === "direct" ? hostOf(u) : ""; t.loading = true;
-    t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null; t.lazy = false;
+    t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null; t.lazy = false; t.abn = 0;
     addHist(u, "");
     mkFrame(t, "proxy");
     t.iframe.removeAttribute("srcdoc");
@@ -518,6 +550,7 @@
     if (!active) return;
     $("#framebtn").classList.toggle("on", (active.mode || S.method) === "direct");
     $("#fetchbtn").classList.toggle("on", (active.mode || S.method) === "fetch");
+    abUI();
     if (document.activeElement === omni) return;
     omni.value = active.internal ? (active.internal === "newtab" ? "" : "chrome://" + active.internal) : active.url;
   }
@@ -660,7 +693,7 @@
 
   // ---------------- messages from proxied pages ----------------
   const send = (t, msg) => { try { t.iframe.contentWindow.postMessage(Object.assign({ type: "px-dt-cmd" }, msg), "*"); } catch {} };
-  const cfg = () => ({ ws: S.ws, fetch: S.fetch, workers: S.workers, spoof: S.spoof, offline: S.offline, keys: keyList() });
+  const cfg = () => ({ ab: S.adblock ? 1 : 0, ws: S.ws, fetch: S.fetch, workers: S.workers, spoof: S.spoof, offline: S.offline, keys: keyList() });
   const pushCfg = () => tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
   const clearAllSites = () => { if (confirm("Clear cookies, storage and IndexedDB for all open sites?")) tabs.forEach((t) => t.iframe && send(t, { cmd: "clearsite" })); };
 
@@ -681,13 +714,15 @@
         break;
       case "proxy-open": newTab(d.url, { after: t, group: t.group }); break;
       case "px-hello":
-        t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null;
+        t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null; t.abn = 0;
+        if (t === active) abUI();
         send(t, { cmd: "cfg", cfg: cfg() });
         t.audio = false; t.rec = null;
         if (t.muted) send(t, { cmd: "mute", on: true });
         if (t === active) renderDev();
         break;
       case "px-dt": dtMsg(t, d); break;
+      case "px-ab": abNote(t, d); break;
       case "px-ctx": pageMenu(t, d); break;
       case "px-click": closePopups(); break;
       case "px-key": runKey(d.combo); break;
@@ -797,7 +832,7 @@
     }
     if (devPanel === "network") {
       body.innerHTML = "<table><tr><th>Method</th><th>Status</th><th>Type</th><th>Time</th><th>URL</th></tr>" +
-        t.net.map((n) => "<tr><td>" + esc(n.m) + "</td><td>" + (n.s || "failed") + "</td><td>" + esc(n.ty) + "</td><td>" + n.t + " ms</td><td title=\"" + esc(n.u) + "\">" + esc(n.u) + "</td></tr>").join("") + "</table>" +
+        t.net.map((n) => "<tr><td>" + esc(n.m) + "</td><td>" + (n.s === "BLOCKED" ? '<b style="color:#d93025">BLOCKED</b>' : n.s || "failed") + "</td><td>" + esc(n.ty) + "</td><td>" + n.t + " ms</td><td title=\"" + esc(n.u) + "\">" + esc(n.u) + "</td></tr>").join("") + "</table>" +
         (t.net.length ? "" : '<p class="dim">No fetch / XHR requests yet.</p>');
       return;
     }
@@ -924,6 +959,8 @@
         '<p><b>How it works:</b> the Worker fetches each page, rewrites its links, styles and scripts, and keeps cookies and storage separate per site. Service workers are turned off inside proxied pages. Sites that check for bots or block data-center addresses (Google search, some video sites) can still refuse to load.</p>' +
       "</div></section>" +
       '<section id="s-priv"><h2>Privacy and security</h2><div class="card">' +
+        cb("adblock", "Block ads and trackers", "Stops known ad and tracking hosts and hides ad boxes in proxied pages") +
+        '<div class="row"><span>Blocked so far<small>' + ABS.blockedRequests + " requests, " + ABS.blockedScripts + " scripts, " + ABS.blockedImages + " images, " + ABS.blockedFrames + " frames, " + ABS.blockedTrackers + ' trackers</small></span><button class="btn" data-act="abreset">Reset</button></div>' +
         '<div class="row"><span>Clear site data<small>Cookies, local storage and IndexedDB for every open site</small></span><button class="btn" data-act="clear">Clear</button></div>' +
         '<div class="row"><span>Clear saved pages<small>Removes offline copies of pages and files</small></span><button class="btn" data-act="clearcache">Clear</button></div>' +
         '<div class="row"><span>Clear browsing history<small>Empties the History page</small></span><button class="btn" data-act="clearhist">Clear</button></div>' +
@@ -948,6 +985,7 @@
     if (!k) return;
     S[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     save(); applySettings();
+    if (k === "adblock") { setAdblock(S.adblock); return; }
     if (k === "vertical" || k === "devdock") renderTabs();
     if (k === "bar") renderMarks();
     if (k === "ws" || k === "fetch" || k === "workers" || k === "spoof" || k === "offline") tabs.forEach((t) => t.iframe && send(t, { cmd: "cfg", cfg: cfg() }));
@@ -965,7 +1003,8 @@
     const g = e.target.dataset && e.target.dataset.go;
     if (g) { const s = document.getElementById(g); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const a = e.target.dataset && e.target.dataset.act;
-    if (a === "clear") clearAllSites();
+    if (a === "abreset") { Object.keys(ABS).forEach((x) => (ABS[x] = 0)); jset("wb_abstats", ABS); renderPage(); }
+    else if (a === "clear") clearAllSites();
     else if (a === "clearcache") { tabs.forEach((t) => t.iframe && send(t, { cmd: "clearcache" })); toast("Saved pages cleared"); }
     else if (a === "clearhist") { if (confirm("Clear all browsing history?")) { hist = []; saveHist(); toast("History cleared"); } }
     else if (a === "reloadall") { tabs.forEach((t) => t.url && t.iframe && load(t, t.url)); toast("Reloading tabs"); }
@@ -1002,6 +1041,7 @@
   $("#star").onclick = toggleMark;
   $("#framebtn").onclick = () => active && toggleDirect(active);
   $("#fetchbtn").onclick = () => active && toggleFetch(active);
+  $("#abbtn").onclick = () => setAdblock(!S.adblock);
   $("#devbtn").onclick = toggleDev;
   $("#devclose").onclick = toggleDev;
   $("#menubtn").onclick = (e) => { e.stopPropagation(); mainMenu(); };

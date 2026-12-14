@@ -67,6 +67,22 @@ self.addEventListener("fetch", (e) => {
 });
 `;
 
+const AD_HOSTS = "doubleclick.net googlesyndication.com googleadservices.com googletagservices.com adservice.google.com pagead2.googlesyndication.com amazon-adsystem.com adnxs.com adsrvr.org taboola.com outbrain.com criteo.com criteo.net rubiconproject.com pubmatic.com openx.net casalemedia.com indexww.com 33across.com moatads.com adform.net advertising.com adcolony.com applovin.com unityads.unity3d.com smartadserver.com sharethrough.com teads.tv yieldmo.com triplelift.com bidswitch.net mathtag.com media.net contextweb.com lijit.com sovrn.com spotxchat.com spotx.tv improvedigital.com revcontent.com mgid.com zemanta.com adsafeprotected.com serving-sys.com sizmek.com flashtalking.com adroll.com rlcdn.com bluekai.com demdex.net everesttech.net adtechus.com yahoo-ads.com ads.yahoo.com popads.net popcash.net propellerads.com exoclick.com juicyads.com trafficjunky.net adsterra.com clickadu.com hilltopads.net onclickads.net ad.gt adskeeper.com richaudience.com seedtag.com 360yield.com gumgum.com connatix.com primis.tv adthrive.com mediavine.com ezoic.net ezodn.com carbonads.com buysellads.com adblade.com pagead.l.google.com ads.linkedin.com ads.twitter.com ads.pinterest.com ads.tiktok.com analytics.tiktok.com";
+const TRK_HOSTS = "google-analytics.com googletagmanager.com scorecardresearch.com quantserve.com quantcount.com chartbeat.com chartbeat.net hotjar.com hotjar.io mixpanel.com amplitude.com segment.io segment.com fullstory.com mouseflow.com crazyegg.com luckyorange.com heap.io heapanalytics.com newrelic.com nr-data.net bugsnag.com sentry-cdn.com hs-analytics.net hs-scripts.com marketo.net munchkin.marketo.net pardot.com omtrdc.net 2o7.net adobedtm.com branch.io appsflyer.com adjust.com kochava.com comscore.com imrworldwide.com nielsen.com krxd.net tapad.com liadm.com id5-sync.com permutive.com parsely.com pingdom.net stats.wp.com clarity.ms px.ads.linkedin.com bat.bing.com snap.licdn.com ct.pinterest.com analytics.twitter.com optimizely.com vwo.com abtasty.com tealiumiq.com tiqcdn.com ensighten.com mookie1.com mc.yandex.ru";
+const AD_SETS = (() => { const m = new Map(); for (const h of AD_HOSTS.split(" ")) m.set(h, "ads"); for (const h of TRK_HOSTS.split(" ")) m.set(h, "trk"); return m; })();
+// ad / tracker host? walks up the domain (a.b.example.com -> b.example.com -> example.com)
+function adKind(host) {
+  let h = String(host || "").toLowerCase();
+  while (h) {
+    const k = AD_SETS.get(h);
+    if (k) return k;
+    const i = h.indexOf(".");
+    if (i < 0) break;
+    h = h.slice(i + 1);
+  }
+  return "";
+}
+
 const SHIM = String.raw`
 (function () {
   var C = window.__PX, ORIGIN = C.origin, HOME = ORIGIN + "/";
@@ -98,6 +114,45 @@ const SHIM = String.raw`
     } catch (e) { return u; }
   }
   function toParent(msg) { try { if (parent !== window) parent.postMessage(msg, "*"); } catch (e) {} }
+
+  // ---- ad / tracker blocker (hosts from the Worker, O(1) set lookups) ----
+  CFG.ab = C.ab ? 1 : 0;
+  var ADS = Object.create(null);
+  String(C.ads || "").split(" ").forEach(function (h) { if (h) ADS[h] = "ads"; });
+  String(C.trk || "").split(" ").forEach(function (h) { if (h) ADS[h] = "trk"; });
+  function adKind(u) {
+    if (!CFG.ab) return "";
+    try {
+      var h = new URL(unprox(String(u)), real()).hostname.toLowerCase(), i;
+      while (h) { if (ADS[h]) return ADS[h]; i = h.indexOf("."); if (i < 0) break; h = h.slice(i + 1); }
+    } catch (e) {}
+    return "";
+  }
+  function blocked(k, ty, u, nolog) {
+    var s = unprox(String(u));
+    toParent({ type: "px-ab", k: k, t: ty, u: s });
+    if (!nolog) toParent({ type: "px-dt", k: "net", d: { m: "GET", u: s, s: "BLOCKED", t: 0, ty: ty } });
+  }
+  var AB_CSS = "ins.adsbygoogle,.adsbygoogle,[id^=\"google_ads\"],[id^=\"div-gpt-ad\"],[data-ad-slot],[data-google-query-id],iframe[id^=\"google_ads_iframe\"],iframe[src*=\"doubleclick.net\"],iframe[src*=\"googlesyndication.com\"],[id*=\"taboola\"],[class*=\"taboola\"],.OUTBRAIN,[id^=\"outbrain\"],[id^=\"ad-slot\"],.ad-slot,.ad-banner,.ad-container,.advert,.advertisement,.ad-unit,.sponsored-ad,[aria-label=\"Advertisement\"],[aria-label=\"advertisement\"],[data-testid=\"ad\"],#ad-banner,#ads,#advert,.adsbox,.pub_300x250,.textads{display:none!important}";
+  function abCSS(on) {
+    var st = document.getElementById("__pxab");
+    if (on && !st) {
+      st = document.createElement("style"); st.id = "__pxab"; st.textContent = AB_CSS;
+      (document.head || document.documentElement).appendChild(st);
+    } else if (!on && st) st.remove();
+  }
+  abCSS(!!CFG.ab);
+  function abMeta() {
+    // elements the Worker already removed from the page source leave a marker behind
+    var ms = document.querySelectorAll('meta[name="px-blocked"]');
+    for (var i = 0; i < ms.length; i++) {
+      var p = (ms[i].getAttribute("content") || "").split("|");
+      blocked(p[0], p[1], decodeURIComponent(p[2] || ""), false);
+      ms[i].remove();
+    }
+  }
+  document.addEventListener("DOMContentLoaded", abMeta);
+  addEventListener("load", abMeta);
 
   // fake location: pages see the real site address instead of the proxy
   var FL = (function () {
@@ -169,6 +224,8 @@ const SHIM = String.raw`
   // fetch / XHR / window.open
   var of = window.fetch;
   if (of) window.fetch = function (input, init) {
+    var bk = adKind(typeof input === "string" || input instanceof URL ? input : (input && input.url) || "");
+    if (bk) { blocked(bk, "fetch", typeof input === "string" || input instanceof URL ? input : input.url, true); var er = new TypeError("Failed to fetch"); er.__pxb = 1; return Promise.reject(er); }
     if (!CFG.fetch) return of.call(this, input, init);
     try {
       if (typeof input === "string" || input instanceof URL) input = wrap(input);
@@ -186,12 +243,13 @@ const SHIM = String.raw`
   };
   if (navigator.sendBeacon) {
     var sb = navigator.sendBeacon;
-    navigator.sendBeacon = function (u, d) { return sb.call(this, wrap(u), d); };
+    navigator.sendBeacon = function (u, d) { var bk = adKind(u); if (bk) { blocked(bk, "beacon", u); return false; } return sb.call(this, wrap(u), d); };
   }
   var xo = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (m, u) {
     var a = Array.prototype.slice.call(arguments);
     this.__m = m;
+    this.__bk = adKind(u); this.__bu = u;
     a[1] = CFG.fetch ? wrap(u) : u;
     return xo.apply(this, a);
   };
@@ -217,7 +275,9 @@ const SHIM = String.raw`
   var OW = window.WebSocket;
   if (OW) {
     var WS = function (u, p) {
-      if (CFG.ws) try {
+      var bk = adKind(u);
+      if (bk) { blocked(bk, "ws", u); u = "wss://blocked.invalid/"; }
+      else if (CFG.ws) try {
         var a = new URL(String(u), real());
         if (a.protocol === "wss:") a.protocol = "https:";
         else if (a.protocol === "ws:") a.protocol = "http:";
@@ -232,7 +292,7 @@ const SHIM = String.raw`
   try {
     if (window.EventSource) {
       var OE = window.EventSource;
-      var ES = function (u, o) { return new OE(wrap(u), o); };
+      var ES = function (u, o) { var bk = adKind(u); if (bk) { blocked(bk, "es", u); return new OE("http://blocked.invalid/", o); } return new OE(wrap(u), o); };
       ES.prototype = OE.prototype;
       window.EventSource = ES;
     }
@@ -249,13 +309,21 @@ const SHIM = String.raw`
       var proto = window[p[0]].prototype, d = Object.getOwnPropertyDescriptor(proto, p[1]);
       if (d && d.set) Object.defineProperty(proto, p[1], {
         get: d.get, configurable: true, enumerable: d.enumerable,
-        set: function (v) { d.set.call(this, wrap(v)); }
+        set: function (v) {
+          var bk = /Script|Image|IFrame/.test(p[0]) && p[1] === "src" ? adKind(v) : "";
+          if (bk) { blocked(bk, /Script/.test(p[0]) ? "script" : /Image/.test(p[0]) ? "image" : "frame", v); return; }
+          d.set.call(this, wrap(v));
+        }
       });
     } catch (e) {}
   });
   var sa = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function (n, v) {
     var k = String(n).toLowerCase();
+    if (k === "src" && /^(SCRIPT|IMG|IFRAME)$/.test(this.tagName || "")) {
+      var bk = adKind(v);
+      if (bk) { blocked(bk, this.tagName === "SCRIPT" ? "script" : this.tagName === "IMG" ? "image" : "frame", v); return; }
+    }
     if (k === "src" || k === "href" || k === "poster" || k === "data") v = wrap(v);
     return sa.call(this, n, v);
   };
@@ -316,6 +384,10 @@ const SHIM = String.raw`
 
   // elements inserted later (innerHTML etc.)
   function fixOne(el) {
+    if (CFG.ab && /^(SCRIPT|IMG|IFRAME)$/.test(el.tagName || "")) {
+      var s0 = el.getAttribute("src"), bk = s0 && adKind(s0);
+      if (bk) { blocked(bk, el.tagName === "SCRIPT" ? "script" : el.tagName === "IMG" ? "image" : "frame", s0); el.remove(); return; }
+    }
     var attrs = ["src", "href", "poster"];
     for (var i = 0; i < attrs.length; i++) {
       var v = el.getAttribute && el.getAttribute(attrs[i]);
@@ -487,12 +559,17 @@ const SHIM = String.raw`
   if (f2) window.fetch = function (i, n) {
     var t0 = Date.now(), m = (n && n.method) || (i && i.method) || "GET", u = typeof i === "string" ? i : (i && i.url) || String(i);
     var p = f2.apply(this, arguments);
-    p.then(function (r) { dt("net", { m: m, u: unprox(u), s: r.status, t: Date.now() - t0, ty: "fetch" }); }, function () { dt("net", { m: m, u: unprox(u), s: 0, t: Date.now() - t0, ty: "fetch" }); });
+    p.then(function (r) { dt("net", { m: m, u: unprox(u), s: r.status, t: Date.now() - t0, ty: "fetch" }); }, function (x) { if (x && x.__pxb) return; dt("net", { m: m, u: unprox(u), s: 0, t: Date.now() - t0, ty: "fetch" }); });
     return p;
   };
   var xs = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function () {
     var x = this, t0 = Date.now();
+    if (x.__bk) {
+      blocked(x.__bk, "xhr", x.__bu);
+      setTimeout(function () { ["error", "loadend"].forEach(function (n) { try { x.dispatchEvent(new Event(n)); } catch (e) {} if (typeof x["on" + n] === "function") try { x["on" + n](new Event(n)); } catch (e) {} }); }, 0);
+      return;
+    }
     x.addEventListener("loadend", function () { dt("net", { m: x.__m || "GET", u: unprox(x.responseURL || ""), s: x.status, t: Date.now() - t0, ty: "xhr" }); });
     return xs.apply(this, arguments);
   };
@@ -514,7 +591,7 @@ const SHIM = String.raw`
   addEventListener("message", function (e) {
     var d = e.data;
     if (e.source !== parent || !d || d.type !== "px-dt-cmd") return;
-    if (d.cmd === "cfg") { for (var k in d.cfg) CFG[k] = d.cfg[k]; if (d.cfg.offline === false && realRegP) realRegP.then(function (r) { r.unregister(); }, function () {}); }
+    if (d.cmd === "cfg") { for (var k in d.cfg) CFG[k] = d.cfg[k]; if ("ab" in d.cfg) abCSS(!!CFG.ab); if (d.cfg.offline === false && realRegP) realRegP.then(function (r) { r.unregister(); }, function () {}); }
     else if (d.cmd === "dom") dt("dom", { html: document.documentElement.outerHTML.slice(0, 400000) });
     else if (d.cmd === "source") fetch(location.href).then(function (r) { return r.text(); }).then(function (t) { dt("source", { text: t.slice(0, 400000) }); }, function (x) { dt("source", { text: String(x) }); });
     else if (d.cmd === "storage") snapshot();
@@ -717,7 +794,7 @@ function rewriteSvg(t, base, wrap) {
   );
 }
 
-function rewriteHtml(res, base, wrap, shimTag) {
+function rewriteHtml(res, base, wrap, shimTag, ab) {
   let injected = false;
   let styleBuf = "";
   const inject = {
@@ -763,6 +840,20 @@ function rewriteHtml(res, base, wrap, shimTag) {
         }
       },
     });
+
+  if (ab) {
+    // static ad / tracker elements are cut out of the page; a marker tells the shim to count them
+    for (const [sel, ty] of [["script[src]", "script"], ["img[src]", "image"], ["iframe[src]", "frame"], ["embed[src]", "frame"], ["link[rel=preload][href],link[rel=prefetch][href]", "script"]]) {
+      rw = rw.on(sel, {
+        element(el) {
+          const v = el.getAttribute("src") || el.getAttribute("href") || "";
+          let k = "";
+          try { k = adKind(new URL(v.trim(), base).hostname); } catch {}
+          if (k) el.replace('<meta name="px-blocked" content="' + k + "|" + ty + "|" + encodeURIComponent(v) + '">', { html: true });
+        },
+      });
+    }
+  }
 
   let sbuf = "", sjs = false;
   rw = rw.on("script:not([src])", {
@@ -846,6 +937,7 @@ export default {
       } catch {}
     }
     const rawMode = inc.searchParams.get("raw") === "1";
+    const ab = inc.searchParams.get("ab") === "1";
     if (!raw && inc.pathname === "/__px/sw.js") {
       return new Response(PX_SW, { headers: { "Content-Type": "application/javascript", "Service-Worker-Allowed": "/", "Cache-Control": "no-cache" } });
     }
@@ -897,6 +989,9 @@ export default {
     const pageUrl = pageOf(request, origin);
     headers.set("Referer", pageUrl ? pageUrl.href : base.origin + "/");
     if (!headers.has("Accept-Language")) headers.set("Accept-Language", "en-US,en;q=0.9");
+    if (ab && adKind(base.hostname)) {
+      return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "X-PX-Blocked": "1" } });
+    }
     const jar = jarGet(request, base.hostname);
     const cookieHdr = [jar, base.hostname.endsWith("youtube.com") && !/SOCS=/.test(jar) ? "SOCS=CAI; CONSENT=YES+1" : ""].filter(Boolean).join("; ");
     if (cookieHdr) headers.set("Cookie", cookieHdr);
@@ -939,7 +1034,7 @@ export default {
 
     // Redirects: keep the browser inside the proxy
     if (res.status >= 300 && res.status < 400 && res.headers.get("Location")) {
-      out.set("Location", wrap(res.headers.get("Location"), base) + (rawMode ? "&raw=1" : ""));
+      out.set("Location", wrap(res.headers.get("Location"), base) + (rawMode ? "&raw=1" : "") + (ab ? "&ab=1" : ""));
       return new Response(null, { status: res.status, headers: out });
     }
 
@@ -954,9 +1049,9 @@ export default {
       out.append("Set-Cookie", "__px=" + encodeURIComponent(base.origin) + "; Path=/; Secure; SameSite=None; Partitioned");
       const shimTag =
         "<script>window.__PX=" +
-        JSON.stringify({ origin, real: base.href }).replace(/</g, "\\u003c") +
+        JSON.stringify({ origin, real: base.href, ab: ab ? 1 : 0, ads: AD_HOSTS, trk: TRK_HOSTS }).replace(/</g, "\\u003c") +
         ";" + SHIM + "</script>";
-      return rewriteHtml(new Response(res.body, init), base, wrap, shimTag);
+      return rewriteHtml(new Response(res.body, init), base, wrap, shimTag, ab);
     }
 
     const mime = type.split(";")[0].trim();
