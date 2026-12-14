@@ -38,72 +38,72 @@ Adding a feature: put its styles in `css/features/<name>.css` and its code in `j
 ## Links
 
 ```
-https://ddtfg.vercel.app/
-https://kuvas.vercel.app/
-https://546237.vercel.app/
-https://dekugy.vercel.app/
-https://bqz617x.vercel.app/
-https://fmx926r.vercel.app/
-https://fqv942r.vercel.app/
-https://hkv841m.vercel.app/
-https://jqn845x.vercel.app/
-https://jrw295n.vercel.app/
-https://jzx361m.vercel.app/
-https://kqw518x.vercel.app/
-https://mkw937v.vercel.app/
-https://mvp274z.vercel.app/
-https://nfx752p.vercel.app/
-https://nqw816v.vercel.app/
-https://nrx592w.vercel.app/
-https://nxv943z.vercel.app/
-https://pqr692x.vercel.app/
-https://pxm573z.vercel.app/
-https://qmk731z.vercel.app/
-https://qtn682w.vercel.app/
-https://qwp629n.vercel.app/
-https://rzt936m.vercel.app/
-https://rzx514p.vercel.app/
-https://tkn438v.vercel.app/
-https://tqz671k.vercel.app/
-https://trv495k.vercel.app/
-https://uydgdyu.vercel.app/
-https://vjk483z.vercel.app/
-https://vxm392r.vercel.app/
-https://vxt864p.vercel.app/
-https://vzr429k.vercel.app/
-https://wkn827p.vercel.app/
-https://wpr528m.vercel.app/
-https://wzp573q.vercel.app/
-https://xkp735m.vercel.app/
-https://xqv729m.vercel.app/
-https://xtr814v.vercel.app/
-https://zfp268n.vercel.app/
-https://zmn357k.vercel.app/
-https://zpt483k.vercel.app/
-https://zqx683n.vercel.app/
-https://yu0t0be.vercel.app/
-https://khbdwfvd.vercel.app/
-https://webbrowse.vercel.app/
-https://kdcuygs.onrender.com/
-https://wdfgoiuygb.vercel.app/
-https://fgdhjcmffnj.vercel.app/
-https://reiyfdgijds.vercel.app/
-https://browserpsroxy.vercel.app/
-https://azsxdrctfyghuj.vercel.app/
-https://webbrowser.statichost.page/
-https://kuvas.354271744.workers.dev/
-https://webbrowser-7m0x.onrender.com/
-https://67aintfunnynomore.vercel.app/
-https://*-kuvas.354271744.workers.dev/
-\https://schoolwork04-github-io.354271744.workers.dev/
-https://*-schoolwork04-github-io.354271744.workers.dev/
-https://raw.githack.com/eymc-group/kuvas/main/index.html
-https://raw.githack.com/schoolwork04/schoolwork04.github.io/main/index.html
-https://htmlpreview.github.io/?https://github.com/eymc-group/kuvas/blob/main/index.html
-https://preview.evotec.xyz/?url=https://github.com/eymc-group/kuvas/blob/main/index.html
-https://html-preview.github.io/?url=https://github.com/eymc-group/kuvas/blob/main/index.html
-https://htmlpreview.github.io/?https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html
-https://preview.evotec.xyz/?url=https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html
-https://htmlpreview.github.io/?url=https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html
+- <https://ddtfg.vercel.app/>
+- <https://kuvas.vercel.app/>
+- <https://546237.vercel.app/>
+- <https://dekugy.vercel.app/>
+- <https://bqz617x.vercel.app/>
+- <https://fmx926r.vercel.app/>
+- <https://fqv942r.vercel.app/>
+- <https://hkv841m.vercel.app/>
+- <https://jqn845x.vercel.app/>
+- <https://jrw295n.vercel.app/>
+- <https://jzx361m.vercel.app/>
+- <https://kqw518x.vercel.app/>
+- <https://mkw937v.vercel.app/>
+- <https://mvp274z.vercel.app/>
+- <https://nfx752p.vercel.app/>
+- <https://nqw816v.vercel.app/>
+- <https://nrx592w.vercel.app/>
+- <https://nxv943z.vercel.app/>
+- <https://pqr692x.vercel.app/>
+- <https://pxm573z.vercel.app/>
+- <https://qmk731z.vercel.app/>
+- <https://qtn682w.vercel.app/>
+- <https://qwp629n.vercel.app/>
+- <https://rzt936m.vercel.app/>
+- <https://rzx514p.vercel.app/>
+- <https://tkn438v.vercel.app/>
+- <https://tqz671k.vercel.app/>
+- <https://trv495k.vercel.app/>
+- <https://uydgdyu.vercel.app/>
+- <https://vjk483z.vercel.app/>
+- <https://vxm392r.vercel.app/>
+- <https://vxt864p.vercel.app/>
+- <https://vzr429k.vercel.app/>
+- <https://wkn827p.vercel.app/>
+- <https://wpr528m.vercel.app/>
+- <https://wzp573q.vercel.app/>
+- <https://xkp735m.vercel.app/>
+- <https://xqv729m.vercel.app/>
+- <https://xtr814v.vercel.app/>
+- <https://zfp268n.vercel.app/>
+- <https://zmn357k.vercel.app/>
+- <https://zpt483k.vercel.app/>
+- <https://zqx683n.vercel.app/>
+- <https://yu0t0be.vercel.app/>
+- <https://khbdwfvd.vercel.app/>
+- <https://webbrowse.vercel.app/>
+- <https://kdcuygs.onrender.com/>
+- <https://wdfgoiuygb.vercel.app/>
+- <https://fgdhjcmffnj.vercel.app/>
+- <https://reiyfdgijds.vercel.app/>
+- <https://browserpsroxy.vercel.app/>
+- <https://azsxdrctfyghuj.vercel.app/>
+- <https://webbrowser.statichost.page/>
+- <https://kuvas.354271744.workers.dev/>
+- <https://webbrowser-7m0x.onrender.com/>
+- <https://67aintfunnynomore.vercel.app/>
+- <https://*-kuvas.354271744.workers.dev/>
+- <https://schoolwork04-github-io.354271744.workers.dev/>
+- <https://*-schoolwork04-github-io.354271744.workers.dev/>
+- <https://raw.githack.com/eymc-group/kuvas/main/index.html>
+- <https://raw.githack.com/schoolwork04/schoolwork04.github.io/main/index.html>
+- <https://htmlpreview.github.io/?https://github.com/eymc-group/kuvas/blob/main/index.html>
+- <https://preview.evotec.xyz/?url=https://github.com/eymc-group/kuvas/blob/main/index.html>
+- <https://html-preview.github.io/?url=https://github.com/eymc-group/kuvas/blob/main/index.html>
+- <https://htmlpreview.github.io/?https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html>
+- <https://preview.evotec.xyz/?url=https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html>
+- <https://htmlpreview.github.io/?url=https://github.com/schoolwork04/schoolwork04.github.io/blob/main/index.html>
 
 ```
