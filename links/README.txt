@@ -17,3 +17,5 @@ https://*-schoolwork04-github-io.354271744.workers.dev/
 https://webbrowser-7m0x.onrender.com/
 https://kdcuygs.onrender.com/
 https://webbrowser.statichost.page/
+https://raw.githack.com/schoolwork04/schoolwork04.github.io/main/index.html
+https://raw.githack.com/eymc-goup/kuvas/main/index.html
