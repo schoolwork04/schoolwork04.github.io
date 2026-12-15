@@ -5,18 +5,14 @@ A browser-style page that loads sites through a Cloudflare Worker proxy.
 ## Layout
 
 ```
-index.html              page skeleton only (toolbar, panels); loads the files below
-css/                    styles, one file per area
-  base.css layout.css tabs.css toolbar.css menus.css devtools.css pages.css
-  features/             adblock, downloads, extensions, mobile-site
-js/                     scripts, loaded in this order (they share one global scope)
-  core/                 util, settings, proxy address, url parsing, messages, session
-  tabs/                 tab state, page frames, switching/closing/grouping
-  ui/                   tab strip, menus
-  features/             adblock, audio, bookmarks, devtools, downloads, extensions,
-                        history, icons, mobile-site, permissions, shortcuts
-  pages/                new tab, history, settings
-  wiring.js main.js     button wiring and start-up
+index.html              THE SITE: one self-contained file (all CSS + JS inlined). Generated, don't edit.
+build.mjs               node build.mjs  -> rebuilds index.html from src/
+src/index.template.html page skeleton (toolbar, panels)
+src/order.json          load order of the css and js files
+src/css/                styles, one file per area (features/ for adblock, downloads, extensions, mobile-site, webapps)
+src/js/                 scripts, one file per area, share one global scope
+  core/ tabs/ ui/ pages/ features/ (adblock, audio, bookmarks, devtools, downloads,
+  extensions/, history, icons, mobile-site, permissions, shortcuts, webapps) wiring.js main.js
 sw.js manifest.webmanifest   app shell cache and install info
 
 worker/                 the proxy (deploy with `npx wrangler deploy` from this folder)
@@ -31,9 +27,9 @@ worker/                 the proxy (deploy with `npx wrangler deploy` from this f
   src/util/             url helpers
 ```
 
-Internal pages use `webbrowser://` (`settings`, `history`, `downloads`, `extensions`). `chrome://` addresses still work.
+Internal pages use `webbrowser://` (`settings`, `history`, `downloads`, `extensions`, `apps`). `chrome://` addresses still work.
 
-Adding a feature: put its styles in `css/features/<name>.css` and its code in `js/features/<name>.js`, then add the two tags to `index.html` (and the paths to `sw.js`). Page-side behaviour goes in a new `src/shim/NN-name.shim.js`.
+Adding a feature: put styles in `src/css/features/<name>.css`, code in `src/js/features/<name>.js`, list both in `src/order.json`, run `node build.mjs`, commit `index.html`. Page-side behaviour goes in a new `worker/src/shim/NN-name.shim.js`.
 
 ## 🌐 Mirrors
 

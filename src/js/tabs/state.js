@@ -20,7 +20,8 @@ function go(t, input) {
   const u = normalize(input);
   if (!u) return;
   if (u.startsWith("webbrowser://")) {
-    t.internal = u.slice(13) || "newtab"; t.url = ""; t.title = { settings: "Settings", history: "History", downloads: "Downloads", extensions: "Extensions" }[t.internal] || "New Tab";
+    const rest = (u.slice(13) || "newtab").split("/");
+    t.internal = rest[0]; t.iarg = rest[1] || ""; t.url = ""; t.title = { settings: "Settings", history: "History", downloads: "Downloads", extensions: "Extensions", apps: "Apps" }[t.internal] || "New Tab";
     refresh(); return;
   }
   load(t, u);

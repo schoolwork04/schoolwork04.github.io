@@ -1,0 +1,45 @@
+/* Extensions button and the extensions page */
+#xbtn{width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
+.xr{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(128,128,128,.25)}
+.xr:last-child{border-bottom:0}
+.xr .nm{min-width:0;flex:1}
+.xr small{display:block;opacity:.7}
+#xpins{display:flex;gap:2px;align-items:center}
+.xpin{width:32px;height:30px;padding:0;border-radius:8px;background:none;display:flex;align-items:center;justify-content:center}
+.xpin:hover,#xbtn.on{background:var(--hover)}
+.xi{border-radius:4px;flex:none;display:inline-block;text-align:center;color:#fff;font-weight:600;object-fit:contain}
+#xpop{position:fixed;z-index:60;width:330px;max-height:80vh;overflow:auto;background:var(--tool);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 28px rgba(0,0,0,.35);padding:8px 0}
+.xh{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 4px;font-size:16px}
+.xclose{background:none;width:30px;height:30px;border-radius:50%}
+.xsec{font-weight:600;padding:10px 16px 0}
+.xdesc{font-size:12px;opacity:.7;padding:2px 16px 6px}
+.xrow{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px}
+.xrow:hover{background:var(--hover)}
+.xn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xib{width:30px;height:30px;padding:0;border-radius:50%;background:none;display:flex;align-items:center;justify-content:center}
+.xib:hover{background:var(--hover)}
+.pinb svg{fill:none;stroke:currentColor;stroke-width:1.6;opacity:.6}
+.pinb.on svg{fill:currentColor;opacity:1}
+.xallow{padding:4px 10px}
+.xfoot{display:flex;align-items:center;gap:14px;padding:12px 16px;margin-top:6px;border-top:1px solid var(--line);cursor:pointer}
+.xfoot:hover{background:var(--hover)}
+.xnone{padding:12px 16px;opacity:.7}
+.xhead{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}
+.xtog{display:flex;gap:10px;align-items:center;font-size:13px}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.xcard{background:var(--tool);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;min-height:150px}
+.xtop{display:flex;gap:14px;align-items:flex-start}
+.xtx{min-width:0;flex:1}
+.xtx b{display:block;font-weight:500}
+.xtx small{display:block;opacity:.75;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.xbot{display:flex;gap:8px;align-items:center;margin-top:auto}
+.xbot .xsw{margin-left:auto}
+.xsw{position:relative;display:inline-block;width:36px;height:20px;flex:none}
+.xsw input{opacity:0;width:100%;height:100%;margin:0;position:absolute;inset:0;cursor:pointer;z-index:1}
+.xsw i{position:absolute;inset:0;border-radius:10px;background:rgba(128,128,128,.5);transition:.15s}
+.xsw i:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.xsw input:checked+i{background:var(--blue)}
+.xsw input:checked+i:after{left:18px}
+.xnote{opacity:.7;font-size:13px;margin-top:24px}
+.xback{color:var(--text);text-decoration:none;font-size:15px}
+.xdet .xic{width:48px}

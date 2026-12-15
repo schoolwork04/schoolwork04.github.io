@@ -1,0 +1,6 @@
+/* Web apps: install button and app windows */
+#appbtn{width:28px;height:28px;padding:0;border-radius:50%;background:none;display:flex;align-items:center;justify-content:center;color:var(--text)}
+#appbtn:hover{background:var(--hover)}
+#appbtn[hidden]{display:none}
+body.appmode #vtabs,body.appmode #strip,body.appmode #marks,body.appmode #framebtn,body.appmode #xpins,body.appmode #xbtn,body.appmode #fetchbtn,body.appmode #star,body.appmode #appbtn,body.appmode #uabtn,body.appmode #abbtn{display:none!important}
+body.appmode #omni{pointer-events:none;opacity:.75}

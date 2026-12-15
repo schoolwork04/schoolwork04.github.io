@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web Browser</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a73e8">
+<!--CSS-->
+</head>
+<body>
+<div id="app">
+  <aside id="vtabs">
+    <div id="vhead">
+      <button id="vsearch" title="Search tabs">&#8964;</button>
+      <button id="vcollapse" title="Collapse sidebar">&laquo;</button>
+      <button id="voff" title="Switch to horizontal tabs">&#8676;</button>
+    </div>
+    <button id="vnew" title="New tab (Ctrl+T)"><b>+</b><span>New tab</span></button>
+    <div id="vlist"></div>
+    <div id="vgrip" title="Drag to resize"></div>
+  </aside>
+  <div id="col">
+    <div id="strip">
+      <button id="tsbtn" title="Search tabs (Ctrl+Shift+A)">&#8964;</button>
+      <div id="tabs"></div>
+      <button id="newtab" title="New tab">+</button>
+    </div>
+    <div id="toolbar">
+      <button id="back" title="Back">&#8592;</button>
+      <button id="fwd" title="Forward">&#8594;</button>
+      <button id="reload" title="Reload">&#8635;</button>
+      <div id="omnibox">
+        <input id="omni" placeholder="Search or type a URL" autocomplete="off" spellcheck="false">
+        <button id="appbtn" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v7M9 12l3 3 3-3"/></svg></button>
+        <button id="star" title="Bookmark this tab (Ctrl+D)">&#9734;</button>
+      </div>
+      <button id="framebtn" title="Load this tab directly in an iframe (no proxy)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="7" y="9" width="10" height="7" rx="1"/></svg>
+      </button>
+      <span id="xpins"></span>
+      <button id="xbtn" title="Extensions">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4v3a2 2 0 1 0 4 0h0v4h-3a2 2 0 1 0 0 4h3v5h-5v-3a2 2 0 1 0-4 0v3H4v-5h3a2 2 0 1 0 0-4H4V6h6z"/></svg>
+      </button>
+      <button id="uabtn" title="Request mobile site">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>
+      </button>
+      <button id="dlbtn" title="Downloads (Ctrl+J)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span id="dln"></span>
+      </button>
+      <button id="abbtn" title="Ad blocker">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span id="abn"></span>
+      </button>
+      <button id="fetchbtn" title="Fetch and display: download the page and show it in an isolated frame">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+      </button>
+      <button id="devbtn" title="Developer tools (F12)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg>
+      </button>
+      <button id="menubtn" title="Customize and control">&#8942;</button>
+    </div>
+    <div id="marks"></div>
+    <div id="work"><div id="content"><div id="page" hidden></div></div>
+    <div id="dev" hidden>
+      <div id="devgrip"></div>
+      <div id="devbar">
+        <button class="t" data-p="elements">Elements</button>
+        <button class="t" data-p="console">Console</button>
+        <button class="t" data-p="network">Network</button>
+        <button class="t" data-p="application">Application</button>
+        <button class="t" data-p="sources">Sources</button>
+        <span class="sp"></span>
+        <button id="devclose" title="Close">&#10005;</button>
+      </div>
+      <div id="devbody"></div>
+    </div></div>
+  </div>
+</div>
+<div id="ctx" hidden></div>
+<div id="xpop" hidden></div>
+<div id="toast" hidden></div>
+<div id="tsearch" hidden></div>
+
+<!--JS-->
+</body>
+</html>

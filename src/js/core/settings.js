@@ -2,7 +2,7 @@
 "use strict";
 
 // ---------------- settings / data ----------------
-const DEF = { theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", devdock: "right", offline: true, restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, adblock: true, ua: "d", home: "" };
+const DEF = { pinnew: true, theme: "light", vertical: false, bar: true, engine: "ddg", custom: "", proxy: "", fmt: "query", devdock: "right", offline: true, restore: true, keys: {}, perms: {}, method: "proxy", ws: true, fetch: true, workers: true, spoof: true, adblock: true, ua: "d", home: "" };
 let S = Object.assign({}, DEF, jget("wb_settings", {}));
 let marks = jget("wb_marks", []);
 const save = () => jset("wb_settings", S);

@@ -13,7 +13,8 @@ function renderPage() {
   }
   if (t.internal === "history") { renderHistory(p, t); return; }
   if (t.internal === "downloads") { renderDownloads(p, t); return; }
-  if (t.internal === "extensions") { renderExtensions(p); return; }
+  if (t.internal === "extensions") { renderExtensions(p, t); return; }
+  if (t.internal === "apps") { renderApps(p, t); return; }
   p.innerHTML = '<div class="ntp"><h1>Web Browser</h1><form id="nf"><input id="nq" placeholder="Search or type a URL" autocomplete="off"></form><div class="tiles"></div></div>';
   const tiles = p.querySelector(".tiles");
   marks.slice(0, 9).forEach((m) => {

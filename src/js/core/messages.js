@@ -24,8 +24,8 @@ addEventListener("message", (e) => {
       break;
     case "proxy-open": newTab(d.url, { after: t, group: t.group }); break;
     case "px-hello":
-      EXTREADY.then(() => { const l = extFor(d.url || t.url || ""); if (l.length) send(t, { cmd: "ext", list: l }); });
-      t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null; t.abn = 0;
+      EXTREADY.then(() => { const l = extFor(d.url || t.url || "", t); if (l.length) send(t, { cmd: "ext", list: l }); });
+      t.logs = []; t.net = []; t.dom = ""; t.source = ""; t.stor = null; t.abn = 0; t.manifest = ""; appUI();
       if (t === active) abUI();
       send(t, { cmd: "cfg", cfg: cfg() });
       t.audio = false; t.rec = null;
@@ -34,9 +34,10 @@ addEventListener("message", (e) => {
       break;
     case "px-dt": dtMsg(t, d); break;
     case "px-ab": abNote(t, d); break;
+    case "px-manifest": t.manifest = d.href; if (d.name && !t.title) t.title = d.name; appUI(); break;
     case "px-download": startDownload(d.url, d.name); break;
     case "px-ctx": pageMenu(t, d); break;
-    case "px-click": closePopups(); break;
+    case "px-click": closePopups(); xClose(); break;
     case "px-key": runKey(d.combo); break;
     case "px-fetch-nav": if ((t.mode || S.method) === "fetch") go(t, d.url); break;
     case "px-media": {

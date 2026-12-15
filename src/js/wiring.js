@@ -25,7 +25,8 @@ $("#framebtn").onclick = () => active && toggleDirect(active);
 $("#fetchbtn").onclick = () => active && toggleFetch(active);
 $("#abbtn").onclick = () => setAdblock(!S.adblock);
 $("#uabtn").onclick = () => toggleUA(active);
-$("#xbtn").onclick = () => go(active || newTab(), "webbrowser://extensions");
+$("#xbtn").onclick = xToggle;
+$("#appbtn").onclick = () => installApp(active);
 $("#dlbtn").onclick = () => go(active || newTab(), "webbrowser://downloads");
 $("#devbtn").onclick = toggleDev;
 $("#devclose").onclick = toggleDev;
@@ -50,7 +51,7 @@ $("#devgrip").onmousedown = (e) => {
 };
 
 document.addEventListener("mousedown", (e) => {
-  if (!e.target.closest("#ctx") && !e.target.closest("#tsearch")) closePopups();
+  if (!e.target.closest("#ctx,#tsearch,#xpop,#xbtn")) closePopups();
 });
 document.addEventListener("contextmenu", (e) => {
   if (e.target.closest("input,textarea,select")) return;

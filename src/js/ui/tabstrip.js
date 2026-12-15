@@ -29,7 +29,7 @@ function renderTabs() {
     if (g && g.collapsed && t !== active) return;
     host.appendChild(tabEl(t, g));
   });
-  document.title = "Web Browser";
+  document.title = appTitle || "Web Browser";
 }
 
 function tabEl(t, g) {
@@ -42,7 +42,7 @@ function tabEl(t, g) {
   if (t.loading) ic.classList.add("spin"); else if (t.url) ic.appendChild(iconEl(t.url)); else ic.textContent = t.internal === "settings" ? "⚙" : t.internal === "history" ? "\u{1F552}" : t.internal === "downloads" ? "\u2B07" : t.internal === "extensions" ? "\u{1F9E9}" : "\u{1F310}";
   const tt = document.createElement("span");
   tt.className = "tt";
-  tt.textContent = t.title || (t.url ? hostOf(t.url) : t.internal === "settings" ? "Settings" : t.internal === "history" ? "History" : t.internal === "downloads" ? "Downloads" : t.internal === "extensions" ? "Extensions" : "New Tab");
+  tt.textContent = t.title || (t.url ? hostOf(t.url) : t.internal === "settings" ? "Settings" : t.internal === "history" ? "History" : t.internal === "downloads" ? "Downloads" : t.internal === "extensions" ? "Extensions" : t.internal === "apps" ? "Apps" : "New Tab");
   const x = document.createElement("button");
   x.className = "x"; x.textContent = "×"; x.title = "Close tab";
   x.onmousedown = (e) => e.stopPropagation();
@@ -83,10 +83,11 @@ function chipEl(g) {
 function updateOmni() {
   if (!active) return;
   $("#framebtn").classList.toggle("on", (active.mode || S.method) === "direct");
+  appUI();
   $("#fetchbtn").classList.toggle("on", (active.mode || S.method) === "fetch");
   abUI();
   $("#uabtn").classList.toggle("on", uaOf(active) === "m");
   $("#uabtn").title = uaOf(active) === "m" ? "Mobile site (click for desktop site)" : "Request mobile site";
   if (document.activeElement === omni) return;
-  omni.value = active.internal ? (active.internal === "newtab" ? "" : "webbrowser://" + active.internal) : active.url;
+  omni.value = active.internal ? (active.internal === "newtab" ? "" : "webbrowser://" + active.internal + (active.iarg ? "/" + active.iarg : "")) : active.url;
 }

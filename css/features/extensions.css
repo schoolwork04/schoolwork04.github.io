@@ -1,6 +1,0 @@
-/* Extensions button and the extensions page */
-#xbtn{width:34px;height:30px;border-radius:8px;background:var(--omni);color:var(--text)}
-.xr{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(128,128,128,.25)}
-.xr:last-child{border-bottom:0}
-.xr .nm{min-width:0;flex:1}
-.xr small{display:block;opacity:.7}

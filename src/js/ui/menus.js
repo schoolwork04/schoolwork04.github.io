@@ -2,8 +2,8 @@
 "use strict";
 
 // ---------------- menus & popups ----------------
-function showMenu(x, y, items) {
-  closePopups();
+function showMenu(x, y, items, keep) {
+  if (keep) hideMenu(); else closePopups();
   const m = $("#ctx");
   m.innerHTML = "";
   items.forEach((it) => {
@@ -18,7 +18,7 @@ function showMenu(x, y, items) {
   m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 4)) + "px";
 }
 const hideMenu = () => { $("#ctx").hidden = true; };
-const closePopups = () => { hideMenu(); $("#tsearch").hidden = true; };
+const closePopups = () => { hideMenu(); $("#tsearch").hidden = true; if (typeof xClose === "function") xClose(); };
 
 function tabMenu(ev, t) {
   ev.preventDefault(); ev.stopPropagation();
@@ -97,6 +97,9 @@ function mainMenu() {
     { label: "Picture in picture", fn: pip },
     { label: "History", fn: () => go(active || newTab(), "webbrowser://history") },
     { label: "Downloads", fn: () => go(active || newTab(), "webbrowser://downloads") },
+    { label: "Apps", fn: () => go(active || newTab(), "webbrowser://apps") },
+    ...(active && !active.internal && active.url ? [{ label: "Install this site as an app", fn: () => installApp(active) }] : []),
+    ...(installPrompt ? [{ label: "Install Web Browser", fn: () => installPrompt.prompt() }] : []),
     { label: "Extensions", fn: () => go(active || newTab(), "webbrowser://extensions") },
     { label: "Developer tools (F12)", fn: toggleDev },
     { label: "Clear site data (all open tabs)", fn: clearAllSites },
