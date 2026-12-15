@@ -15,21 +15,13 @@ src/js/                 scripts, one file per area, share one global scope
   extensions/, history, icons, mobile-site, permissions, shortcuts, webapps) wiring.js main.js
 sw.js manifest.webmanifest   app shell cache and install info
 
-worker/worker.js        THE WORKER: one file (generated from src/ by `sh build.sh`; deploy with `npx wrangler deploy`)
+worker/worker.js        THE WORKER: one file (edit it directly; deploy with `npx wrangler deploy` from worker/)
   wrangler.toml         entry worker.js
-  src/index.js          request handler
-  src/config.js         user agents, dropped headers, URL attributes
-  src/proxy/            cookie jar, which-page-made-this-request, error page
-  src/rewrite/          html, css, js, playlists/manifests/svg
-  src/features/         adblock (host lists), crx (extension download)
-  src/shim/             script injected into every page, one file per concern (keep the order)
-  src/sw/               offline cache service worker
-  src/util/             url helpers
 ```
 
 Internal pages use `webbrowser://` (`settings`, `history`, `downloads`, `extensions`, `apps`). `chrome://` addresses still work.
 
-Adding a feature: put styles in `src/css/features/<name>.css`, code in `src/js/features/<name>.js`, list both in `src/order.json`, run `node build.mjs`, commit `index.html`. Page-side behaviour goes in a new `worker/src/shim/NN-name.shim.js`.
+Adding a feature: put styles in `src/css/features/<name>.css`, code in `src/js/features/<name>.js`, list both in `src/order.json`, run `node build.mjs`, commit `index.html`. Page-side behaviour (the shim) lives inside `worker/worker.js`.
 
 ## 🌐 Mirrors
 
