@@ -15,8 +15,8 @@ src/js/                 scripts, one file per area, share one global scope
   extensions/, history, icons, mobile-site, permissions, shortcuts, webapps) wiring.js main.js
 sw.js manifest.webmanifest   app shell cache and install info
 
-worker/                 the proxy (deploy with `npx wrangler deploy` from this folder)
-  wrangler.toml         entry src/index.js, plus rules that load *.shim.js and *.sw.js as text
+worker/worker.js        THE WORKER: one file (generated from src/ by `sh build.sh`; deploy with `npx wrangler deploy`)
+  wrangler.toml         entry worker.js
   src/index.js          request handler
   src/config.js         user agents, dropped headers, URL attributes
   src/proxy/            cookie jar, which-page-made-this-request, error page
