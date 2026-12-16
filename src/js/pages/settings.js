@@ -45,6 +45,7 @@ function settingsHTML() {
       '<p><b>How it works:</b> the Worker fetches each page, rewrites its links, styles and scripts, and keeps cookies and storage separate per site. Service workers are turned off inside proxied pages. Sites that check for bots or block data-center addresses (Google search, some video sites) can still refuse to load.</p>' +
     "</div></section>" +
     '<section id="s-priv"><h2>Privacy and security</h2><div class="card">' +
+    '<div class="row"><span>Proxy visit log<small>The proxy owner may keep a log of the sites (hostnames only) loaded through it. Full addresses, cookies and form data are not logged.</small></span></div>' +
       cb("adblock", "Block ads and trackers", "Stops known ad and tracking hosts and hides ad boxes in proxied pages") +
       '<div class="row"><span>Blocked so far<small>' + ABS.blockedRequests + " requests, " + ABS.blockedScripts + " scripts, " + ABS.blockedImages + " images, " + ABS.blockedFrames + " frames, " + ABS.blockedTrackers + ' trackers</small></span><button class="btn" data-act="abreset">Reset</button></div>' +
       '<div class="row"><span>Clear site data<small>Cookies, local storage and IndexedDB for every open site</small></span><button class="btn" data-act="clear">Clear</button></div>' +

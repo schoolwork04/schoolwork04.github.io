@@ -585,9 +585,61 @@ function rewriteHtml(res, base, wrap, shimTag, ab) {
   return rw.transform(res);
 }
 
+// ---- visit log + admin API (needs a D1 binding named DB and a secret named ADMIN_TOKEN) ----
+// Stores only: time, site hostname, country, mobile flag. No IPs, paths, queries, cookies or bodies.
+var logReady = null;
+function logInit(db) {
+  return logReady || (logReady = db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS visits (ts INTEGER NOT NULL, host TEXT NOT NULL, country TEXT, mob INTEGER DEFAULT 0)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS visits_ts ON visits (ts)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS visits_host ON visits (host)")
+  ]).catch((e) => { logReady = null; throw e; }));
+}
+async function logVisit(db, host, request, mob) {
+  try {
+    await logInit(db);
+    const cf = request.cf || {};
+    await db.prepare("INSERT INTO visits (ts, host, country, mob) VALUES (?, ?, ?, ?)").bind(Date.now(), host.toLowerCase(), cf.country || "", mob ? 1 : 0).run();
+    if (Math.random() < 0.01) await db.prepare("DELETE FROM visits WHERE ts < ?").bind(Date.now() - 90 * 864e5).run();
+  } catch {
+  }
+}
+var ADMIN_CORS = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
+var json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: ADMIN_CORS });
+function sameText(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function handleAdmin(request, env, inc) {
+  if (!env.DB || !env.ADMIN_TOKEN) return json({ error: "Logging is not set up: add a D1 binding named DB and a secret named ADMIN_TOKEN." }, 503);
+  const given = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!given || !sameText(given, String(env.ADMIN_TOKEN))) return json({ error: "Wrong token" }, 401);
+  await logInit(env.DB);
+  const db = env.DB, path = inc.pathname.slice("/__px/admin".length) || "/";
+  if (path === "/clear" && request.method === "POST") {
+    await db.prepare("DELETE FROM visits").run();
+    return json({ ok: true });
+  }
+  if (path === "/data") {
+    const days = Math.min(90, Math.max(1, parseInt(inc.searchParams.get("days"), 10) || 7));
+    const q = (inc.searchParams.get("q") || "").toLowerCase().replace(/[%_\\]/g, "").slice(0, 80);
+    const since = Date.now() - days * 864e5, like = "%" + q + "%";
+    const [top, recent, perDay, tot] = await db.batch([
+      db.prepare("SELECT host, COUNT(*) n, MAX(ts) last FROM visits WHERE ts >= ? AND host LIKE ? GROUP BY host ORDER BY n DESC LIMIT 200").bind(since, like),
+      db.prepare("SELECT ts, host, country, mob FROM visits WHERE ts >= ? AND host LIKE ? ORDER BY ts DESC LIMIT 300").bind(since, like),
+      db.prepare("SELECT strftime('%Y-%m-%d', ts / 1000, 'unixepoch') d, COUNT(*) n FROM visits WHERE ts >= ? AND host LIKE ? GROUP BY d ORDER BY d").bind(since, like),
+      db.prepare("SELECT COUNT(*) n FROM visits WHERE ts >= ? AND host LIKE ?").bind(since, like)
+    ]);
+    return json({ days, q, total: tot.results[0].n, top: top.results, recent: recent.results, perDay: perDay.results });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
 // src/index.js
 var index_default = {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     const inc = new URL(request.url);
     const origin = inc.origin;
     if (request.method === "OPTIONS") {
@@ -625,6 +677,7 @@ var index_default = {
     }
     const rawMode = inc.searchParams.get("raw") === "1";
     const ab = abF;
+    if (!raw && inc.pathname.indexOf("/__px/admin") === 0) return handleAdmin(request, env, inc);
     if (!raw && inc.pathname === "/__px/sw.js") {
       return new Response(offline_sw_default, { headers: { "Content-Type": "application/javascript", "Service-Worker-Allowed": "/", "Cache-Control": "no-cache" } });
     }
@@ -653,6 +706,9 @@ var index_default = {
     }
     if (!/^https?:$/.test(base.protocol) || base.host === inc.host) {
       return errorPage("Bad target", "That address can't be proxied.", 400);
+    }
+    if (env && env.DB && !rawMode && request.method === "GET" && /^(document|iframe)$/.test(request.headers.get("sec-fetch-dest") || "")) {
+      ctx.waitUntil(logVisit(env.DB, base.hostname, request, mob));
     }
     if ((request.headers.get("Upgrade") || "").toLowerCase() === "websocket") {
       const h = new Headers(request.headers);
